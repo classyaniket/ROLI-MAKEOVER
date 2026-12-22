@@ -15,6 +15,32 @@ interface OtpFlowProps {
 const RESEND_COOLDOWN = 45; // seconds — client-side resend limit
 
 /**
+ * Turns raw Supabase Auth errors into actionable, plain-language guidance.
+ * "Unsupported phone number" etc. almost always means the Phone/SMS provider
+ * is not configured on the Supabase project yet — not a bad number.
+ */
+export function describeOtpSendError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('rate') || m.includes('limit')) {
+    return 'Too many codes requested. Please wait a minute and try again.';
+  }
+  if (
+    m.includes('unsupported') ||
+    m.includes('not enabled') ||
+    m.includes('provider') ||
+    m.includes('disabled') ||
+    m.includes('sms')
+  ) {
+    return (
+      'Phone sign-in is not enabled on the server yet. The admin must enable it in ' +
+      'Supabase → Authentication → Providers → Phone (or add a test phone number), ' +
+      'then try again. Your number format is fine.'
+    );
+  }
+  return `Could not send the code: ${message}`;
+}
+
+/**
  * Supabase phone-OTP flow (send code → verify code).
  * Works for both customer sign-in and admin login; authorisation is decided
  * server-side AFTER verification, never on this screen.
@@ -47,7 +73,7 @@ export function OtpFlow({ onVerified, mode }: OtpFlowProps) {
 
     const normalized = normalizePhoneE164(phone);
     if (!normalized) {
-      setError('Enter a valid phone number with country code, e.g. +91 98765 43210.');
+      setError('Enter a valid 10-digit mobile number — with or without +91, e.g. 98765 43210.');
       return;
     }
 
@@ -62,11 +88,7 @@ export function OtpFlow({ onVerified, mode }: OtpFlowProps) {
     setBusy(false);
 
     if (sendError) {
-      setError(
-        sendError.message.includes('rate') || sendError.message.includes('limit')
-          ? 'Too many codes requested. Please wait a minute and try again.'
-          : `Could not send the code: ${sendError.message}`,
-      );
+      setError(describeOtpSendError(sendError.message));
       return;
     }
 
@@ -127,17 +149,28 @@ export function OtpFlow({ onVerified, mode }: OtpFlowProps) {
           <label htmlFor="otp-phone" className="label">
             Phone number
           </label>
-          <input
-            id="otp-phone"
-            className="input"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="+91 98765 43210"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-          />
+          <div className="flex items-stretch gap-2">
+            <span
+              aria-hidden="true"
+              className="glass-pill flex shrink-0 items-center px-3.5 text-sm font-medium text-ink-soft"
+            >
+              +91
+            </span>
+            <input
+              id="otp-phone"
+              className="input flex-1"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-ink-faint">
+            Works with or without +91 — we fix the format automatically.
+          </p>
           <button type="submit" disabled={busy || cooldown > 0} className="btn-primary mt-4 w-full">
             {busy ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Send code'}
           </button>

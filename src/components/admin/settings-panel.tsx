@@ -26,8 +26,7 @@ const SECTIONS: SectionDef[] = [
     description: 'Headline, tagline and intro copy shown to visitors.',
     fields: [
       { key: 'business_name', label: 'Business name' },
-      { key: 'headline', label: 'Hero headline' },
-      { key: 'tagline', label: 'Hero tagline' },
+      { key: 'tagline', label: 'Tagline (shown in footer)' },
       { key: 'cta_label', label: 'Primary button label' },
       { key: 'intro_heading', label: 'Intro heading' },
       { key: 'intro_text', label: 'Intro paragraph', type: 'textarea' },
@@ -36,10 +35,18 @@ const SECTIONS: SectionDef[] = [
   },
   {
     id: 'about',
-    title: 'About / artist',
-    description: 'Profile text shown on the About page.',
+    title: 'Artist & hero identity',
+    description:
+      'Name, role and experience shown in the hero, About page, contact section and footer.',
     fields: [
-      { key: 'artist_name', label: 'Artist name', hint: 'Leave empty if not set yet' },
+      { key: 'artist_name', label: 'Artist name (hero heading)', hint: 'e.g. Roli Rathour' },
+      { key: 'artist_role', label: 'Role line', hint: 'e.g. Makeup Artist & Beauty Professional' },
+      { key: 'artist_experience', label: 'Years of experience', hint: 'e.g. 10+' },
+      {
+        key: 'location_line',
+        label: 'Hero location line',
+        hint: 'Short area line shown in the hero, e.g. Shital Vihar, Khora Colony, Ghaziabad',
+      },
       { key: 'artist_bio', label: 'Artist / profile bio', type: 'textarea' },
     ],
   },

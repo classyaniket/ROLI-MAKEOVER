@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   },
   description:
     'Roli Makeover & Beauty Salon — beauty salon in Ghaziabad. Browse services, portfolio and reviews, and send a booking request.',
+  icons: {
+    icon: [{ url: '/rm-logo.svg', type: 'image/svg+xml' }],
+  },
 };
 
 export const viewport: Viewport = {

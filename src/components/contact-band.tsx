@@ -26,6 +26,10 @@ export function ContactBand({ settings }: { settings: Settings }) {
             <h2 id="contact-heading" className="mt-2 font-serif text-2xl text-ink sm:text-3xl">
               {settings.business_name}
             </h2>
+            <p className="mt-2 text-sm font-medium uppercase tracking-[0.14em] text-champagne-600">
+              {settings.artist_name}
+              {settings.artist_role ? ` · ${settings.artist_role}` : ''}
+            </p>
 
             <ul className="mt-6 space-y-4 text-sm text-ink-soft">
               <li className="flex items-start gap-3">
@@ -75,18 +79,25 @@ export function ContactBand({ settings }: { settings: Settings }) {
                   WhatsApp us
                 </a>
               )}
-              {instagrams.map((url) => (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary"
-                >
-                  <InstagramIcon className="h-4 w-4" />
-                  Instagram
-                </a>
-              ))}
+              {instagrams.map((url) => {
+                const handle = url
+                  .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+                  .replace(/\/$/, '')
+                  .split(/[/?#]/)[0];
+                return (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                    aria-label={`Open Instagram ${handle ? `@${handle}` : ''}`}
+                  >
+                    <InstagramIcon className="h-4 w-4" />
+                    {handle ? `@${handle}` : 'Instagram'}
+                  </a>
+                );
+              })}
             </div>
           </div>
 

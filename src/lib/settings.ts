@@ -23,9 +23,16 @@ export const SETTINGS_DEFAULTS = {
   hero_image_path: '',
   artist_image_path: '',
 
-  // About / artist profile (no name supplied — left for the admin to fill)
-  artist_name: '',
+  // Owner / artist identity (supplied by the business)
+  artist_name: 'Roli Rathour',
+  artist_role: 'Makeup Artist & Beauty Professional',
+  artist_experience: '10+',
+  location_line: 'Shital Vihar, Khora Colony, Ghaziabad',
   artist_bio: '',
+
+  // Portrait presentation (crop/position controls, admin-editable)
+  artist_image_position: '50% 20%',
+  artist_image_zoom: '1',
 
   // Contact & location (supplied by the business)
   contact_phone: '076785 08603',

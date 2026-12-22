@@ -16,7 +16,7 @@ export async function GET(): Promise<NextResponse> {
       services: services.map((s) => ({
         id: s.id,
         name: s.name,
-        priceDisplay: formatPrice(s.price),
+        priceDisplay: s.price == null ? 'Contact for details' : formatPrice(s.price),
         durationMinutes: s.duration_minutes,
       })),
     });

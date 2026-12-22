@@ -209,7 +209,7 @@ export function BookingModal({
     }
     const normalizedPhone = normalizePhoneE164(phone);
     if (!normalizedPhone) {
-      setError('Please enter a valid phone number (10 digits, e.g. 98765 43210).');
+      setError('Please enter a valid phone number — with or without +91, e.g. 98765 43210.');
       return;
     }
     if (!consent) {

@@ -11,6 +11,8 @@ export default async function AdminMediaPage() {
       heroPath={settings.hero_image_path}
       logoPath={settings.logo_path}
       artistPath={settings.artist_image_path}
+      artistPosition={settings.artist_image_position}
+      artistZoom={settings.artist_image_zoom}
     />
   );
 }

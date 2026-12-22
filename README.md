@@ -13,17 +13,20 @@ Storage).
 
 **Public site (no account required to browse)**
 
-- Home: replaceable hero image, editable logo/headline/tagline/CTA, intro, service preview,
-  portfolio preview, approved-review preview, contact/location/social band.
-- Services: admin-managed categories & services (title, description, current price, optional
-  duration/image, active state, display order). Starts **empty** — no seeded services, prices
-  or categories.
+- Home: replaceable hero image, **RM monogram** branding, editable artist identity
+  (name, role line, “10+ Years of Experience”, location line), owner portrait with
+  crop/position controls (polished monogram placeholder when absent — never a fake AI
+  portrait), intro, service preview, portfolio preview, approved-review preview,
+  contact/location/social band.
+- Services: admin-managed categories & services (exact name, description, optional
+  price/duration/image, active state, display order). Seeded with the business's
+  **exact 21 services**; prices stay blank → **“Contact for details”** until verified.
 - Portfolio: admin-managed categories & photos with lightbox. Starts **empty**.
 - Reviews: guest submissions (display name, stars, text, optional service, up to 3 photos,
   explicit consent). All new reviews are **pending** until approved. Google review link is a
   separate, admin-configured button.
-- About/Contact: editable profile text, artist portrait, address, phone, hours, map link,
-  social links.
+- About/Contact: owner name (Roli Rathour), role, experience, editable profile text,
+  artist portrait, address, phone, hours, map link, both Instagram accounts.
 - Privacy policy & terms pages.
 
 **Booking flow (Book Now → WhatsApp)**
@@ -57,10 +60,12 @@ Storage).
   and every admin API** (`requireAdmin()` → security-definer `is_admin()` RPC with a direct
   service-role allowlist fallback). There is no public admin signup and no client-side-only
   check.
-- Manage categories, services, portfolio, bookings (internal statuses `new / contacted /
-accepted / declined / completed`), review moderation (approve/reject/hide/feature/delete),
-  site settings (brand text, contact, hours, links, WhatsApp number), media (hero/logo/
-  artist), and view the audit log.
+- Manage categories, services (name, description, image with preview, order, optional
+  price — blank shows “Contact for details”), portfolio, bookings (internal statuses
+  `new / contacted / accepted / declined / completed`), review moderation
+  (approve/reject/hide/feature/delete), site settings (brand text, artist identity,
+  contact, hours, links, WhatsApp number), media (hero/logo/artist with
+  **preview-before-save** and portrait crop/position/zoom controls), and view the audit log.
 - Destructive actions use confirmation dialogs; admin actions are written to
   `admin_audit_log`.
 
@@ -78,7 +83,7 @@ accepted / declined / completed`), review moderation (approve/reject/hide/featur
 | Auth       | Supabase Auth — phone OTP (customers and admins share the flow; roles differ) |
 | Storage    | Supabase Storage — `site-media` (public), `review-photos` (private)           |
 | Validation | Zod (client + server)                                                         |
-| Tests      | Vitest + Testing Library (59 tests)                                           |
+| Tests      | Vitest + Testing Library (72 tests)                                           |
 | Quality    | ESLint (`next/core-web-vitals` + TS), Prettier, `tsc --noEmit`                |
 
 ---
@@ -106,6 +111,9 @@ _not configured_ error — **they never fail open**.
    - `supabase/migrations/0002_row_level_security.sql` — RLS policies.
    - `supabase/migrations/0003_storage.sql` — `site-media` (public) and `review-photos`
      (private) buckets + policies.
+   - `supabase/migrations/0004_premium_redesign.sql` — nullable service prices
+     (“Contact for details”), the exact **21-service seed**, and the artist identity /
+     hero portrait settings. Idempotent — safe to re-run.
 3. **Enable Phone auth**: Authentication → Providers → **Phone** → enable. Configure your SMS
    provider (Twilio, MessageBird, Vonage, MSG91, …) with real credentials, or use Supabase's
    test numbers for development (Dashboard → Authentication → Users → “Add phone number”).
@@ -153,11 +161,20 @@ the public contact number. The public contact phone (`076785 08603`) is a separa
 - Instagram: <https://www.instagram.com/itz_roli1/> and
   <https://www.instagram.com/makeupbyroli01/>
 - Google review link: empty until an exact URL is supplied (never invented)
-- Services, categories, portfolio and reviews: **start empty**
+- Artist identity: Roli Rathour · Makeup Artist & Beauty Professional · 10+ years ·
+  location line “Shital Vihar, Khora Colony, Ghaziabad” (all editable in
+  **Settings → Artist & hero identity**)
+- Services: the business's **exact 21 services** are seeded (no renames/merges/additions),
+  each with a warm 1–2 sentence description and its own illustrative image under
+  `public/assets/services/` — **no prices or durations are invented** (blank →
+  “Contact for details”). Categories, portfolio and reviews: **start empty**.
 
 The hero background is a generated, clearly replaceable placeholder at
-`public/assets/hero-placeholder.jpg`; replace or override it from **Admin → Media**. No fake
-portfolio photos, staff portraits, testimonials or prices exist anywhere in the codebase.
+`public/assets/hero-placeholder.jpg`; replace or override it from **Admin → Media**. The
+**RM monogram** (`src/components/logo-mark.tsx`, favicon `public/rm-logo.svg`) is the
+default branding and is replaced automatically when a logo is uploaded in
+**Admin → Media → Logo**. No fake portfolio photos, AI-generated staff portraits,
+testimonials or prices exist anywhere in the codebase.
 
 ---
 
@@ -203,7 +220,8 @@ npm run build         # production build
 - `booking-modal.test.tsx` — Book Now carries service + price, validation blocks empty
   submissions, success state says “request, not a confirmation”, WhatsApp instructions,
   non-configured fallback.
-- `booking.test.ts` — price/name snapshots are value copies (later edits don't rewrite).
+- `booking.test.ts` — price/name snapshots are value copies (later edits don't rewrite);
+  unpublished prices display as “Contact for details”.
 - `review-form.test.tsx` — consent required, submissions land as pending.
 - `review-moderation.test.ts` — approve/reject/hide transition rules.
 - `whatsapp.test.ts` — exact message template, encoding, number normalisation.

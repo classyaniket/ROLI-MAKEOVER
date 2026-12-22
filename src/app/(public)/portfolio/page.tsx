@@ -13,29 +13,23 @@ export const metadata: Metadata = {
 export default async function PortfolioPage() {
   const { items, categoryNames } = await getPortfolioWithCategories();
 
-  const usedCategories = [
+  const usedCategoryIds = [
     ...new Set(items.map((i) => i.category_id).filter((id): id is string => Boolean(id))),
   ];
+  const categories = usedCategoryIds.map((id) => ({
+    id,
+    name: categoryNames.get(id) ?? 'Category',
+  }));
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6">
       <SectionHeading
         eyebrow="Our work"
         title="Portfolio & gallery"
-        description="Real work uploaded by the salon team. Select any image to view it full size."
+        description="Real work uploaded by the salon team. Filter by category and select any image to view it full size."
       />
 
-      {usedCategories.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-2" aria-label="Gallery categories">
-          {[...usedCategories].map((id) => (
-            <span key={id} className="glass-pill px-4 py-1.5 text-xs font-medium text-ink-soft">
-              {categoryNames.get(id) ?? 'Category'}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <PortfolioGrid images={items} />
+      <PortfolioGrid images={items} categories={categories} />
     </div>
   );
 }

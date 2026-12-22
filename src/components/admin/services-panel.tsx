@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { adminApi } from '@/lib/admin-client';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { adminApi, uploadImage } from '@/lib/admin-client';
+import { storagePublicUrl } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import {
   ConfirmDialog,
@@ -25,7 +26,7 @@ interface Service {
   category_id: string | null;
   name: string;
   description: string;
-  price: number;
+  price: number | null;
   duration_minutes: number | null;
   image_path: string | null;
   is_active: boolean;
@@ -52,6 +53,11 @@ export function ServicesPanel() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [newCategory, setNewCategory] = useState('');
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [formImage, setFormImage] = useState<string | null>(null); // current image_path while editing
+  const [imageRemoved, setImageRemoved] = useState(false);
   const [confirm, setConfirm] = useState<{
     kind: 'service' | 'category';
     id: string;
@@ -78,14 +84,32 @@ export function ServicesPanel() {
     setForm(EMPTY_FORM);
     setEditingId(null);
     setFormOpen(false);
+    clearImageStaging();
   };
+
+  const clearImageStaging = () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
+    setFormImage(null);
+    setImageRemoved(false);
+    if (imageInputRef.current) imageInputRef.current.value = '';
+  };
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
 
   const openEdit = (service: Service) => {
     setEditingId(service.id);
+    clearImageStaging();
+    setFormImage(service.image_path);
     setForm({
       name: service.name,
       description: service.description,
-      price: String(service.price),
+      price: service.price != null ? String(service.price) : '',
       duration: service.duration_minutes != null ? String(service.duration_minutes) : '',
       category_id: service.category_id ?? '',
       is_active: service.is_active,
@@ -93,14 +117,38 @@ export function ServicesPanel() {
     setFormOpen(true);
   };
 
+  const pickImage = (file: File) => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFeedback({ kind: 'error', text: 'Please choose a JPEG, PNG or WebP image.' });
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ kind: 'error', text: 'Image must be 5 MB or smaller.' });
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      return;
+    }
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   const submitService = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
 
-    const price = Number(form.price);
     if (!form.name.trim()) return setFeedback({ kind: 'error', text: 'Service name is required.' });
-    if (!Number.isFinite(price) || price < 0) {
-      return setFeedback({ kind: 'error', text: 'Enter a valid price (0 or more).' });
+    const priceRaw = form.price.trim();
+    let price: number | null = null;
+    if (priceRaw !== '') {
+      const parsedPrice = Number(priceRaw);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return setFeedback({
+          kind: 'error',
+          text: 'Enter a valid price (0 or more), or leave blank to show “Contact for details”.',
+        });
+      }
+      price = parsedPrice;
     }
     const duration = form.duration ? Number(form.duration) : null;
     if (duration != null && (!Number.isInteger(duration) || duration <= 0)) {
@@ -109,13 +157,19 @@ export function ServicesPanel() {
 
     setBusy(true);
     try {
-      const payload = {
+      let imagePath: string | undefined;
+      if (imageFile) {
+        const uploaded = await uploadImage('service', imageFile);
+        imagePath = uploaded.path;
+      }
+      const payload: Record<string, unknown> = {
         name: form.name.trim(),
         description: form.description.trim(),
         price,
         duration_minutes: duration,
         category_id: form.category_id || null,
         is_active: form.is_active,
+        ...(imagePath ? { image_path: imagePath } : imageRemoved ? { image_path: '' } : {}),
       };
 
       if (editingId) {
@@ -245,8 +299,8 @@ export function ServicesPanel() {
       <div className="mb-6">
         <h1 className="font-serif text-3xl text-ink">Services</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          Categories and services shown on the public site. Prices recorded with bookings are
-          snapshotted at submission time.
+          Categories and services shown on the public site. Leave a price empty to display “Contact
+          for details”. Prices recorded with bookings are snapshotted at submission time.
         </p>
       </div>
 
@@ -363,7 +417,7 @@ export function ServicesPanel() {
               </div>
               <div>
                 <label className="label" htmlFor="svc-price">
-                  Price (₹) *
+                  Price (₹)
                 </label>
                 <input
                   id="svc-price"
@@ -371,10 +425,13 @@ export function ServicesPanel() {
                   type="number"
                   min="0"
                   step="0.01"
+                  placeholder="Blank → “Contact for details”"
                   value={form.price}
                   onChange={(e) => setForm({ ...form, price: e.target.value })}
-                  required
                 />
+                <p className="mt-1 text-xs text-ink-faint">
+                  Leave empty until a price is verified.
+                </p>
               </div>
               <div>
                 <label className="label" htmlFor="svc-duration">
@@ -430,6 +487,64 @@ export function ServicesPanel() {
                 />
               </div>
             </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="svc-image">
+                  Image
+                </label>
+                <input
+                  ref={imageInputRef}
+                  id="svc-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="block w-full text-xs text-ink-soft file:mr-3 file:rounded-lg file:border-0 file:bg-champagne-100 file:px-3 file:py-2 file:text-xs file:font-medium file:text-champagne-700"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) pickImage(file);
+                  }}
+                />
+                <p className="mt-1 text-xs text-ink-faint">
+                  JPEG, PNG or WebP up to 5 MB. Shown as an illustrative card image.
+                </p>
+              </div>
+              <div
+                className={`relative overflow-hidden rounded-xl bg-gradient-to-br from-blush-50 to-champagne-100 ${
+                  imagePreview || formImage ? 'aspect-video' : 'flex items-center justify-center'
+                }`}
+              >
+                {imagePreview || formImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={imagePreview ?? storagePublicUrl(formImage!)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <p className="p-3 text-center text-xs text-ink-faint">No image yet</p>
+                )}
+                {(imagePreview || formImage) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (imageFile) {
+                        // Discard the staged upload, keep the saved image.
+                        if (imagePreview) URL.revokeObjectURL(imagePreview);
+                        setImageFile(null);
+                        setImagePreview(null);
+                        if (imageInputRef.current) imageInputRef.current.value = '';
+                      } else {
+                        // Remove the saved image (cleared on save).
+                        setFormImage(null);
+                        setImageRemoved(true);
+                      }
+                    }}
+                    className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[10px] font-medium text-ink shadow-soft"
+                  >
+                    {imageFile ? 'Undo' : 'Remove'}
+                  </button>
+                )}
+              </div>
+            </div>
             <div className="mt-4 flex gap-3">
               <button type="submit" disabled={busy} className="btn-primary !py-2.5">
                 {busy ? 'Saving…' : editingId ? 'Save changes' : 'Add service'}
@@ -470,7 +585,7 @@ export function ServicesPanel() {
                     )}
                   </div>
                   <p className="mt-0.5 text-sm text-ink-soft">
-                    ₹{service.price}
+                    {service.price == null ? 'Contact for details' : `₹${service.price}`}
                     {service.duration_minutes ? ` · ${service.duration_minutes} min` : ''} ·{' '}
                     {categoryName(service.category_id)}
                   </p>
