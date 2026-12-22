@@ -25,6 +25,10 @@ function renderModal(overrides: Partial<Parameters<typeof BookingModal>[0]> = {}
 describe('BookingModal — book now flow', () => {
   beforeEach(() => {
     vi.stubGlobal(
+      'open',
+      vi.fn(() => ({})),
+    );
+    vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
@@ -83,6 +87,7 @@ describe('BookingModal — book now flow', () => {
     renderModal();
 
     await screen.findByLabelText('Service');
+    await new Promise((r) => setTimeout(r, 70)); // settle the 50ms auto-focus timer
     await user.type(screen.getByLabelText('Your name *'), 'Asha Verma');
     await user.type(screen.getByLabelText('Phone number *'), '9876543210');
     await user.click(screen.getByRole('checkbox'));
@@ -126,6 +131,8 @@ describe('BookingModal — book now flow', () => {
     const user = userEvent.setup();
     renderModal();
 
+    await screen.findByLabelText('Service');
+    await new Promise((r) => setTimeout(r, 70)); // settle the 50ms auto-focus timer
     await user.type(await screen.findByLabelText('Your name *'), 'Guest');
     await user.type(screen.getByLabelText('Phone number *'), '9876543210');
     await user.click(screen.getByRole('checkbox'));

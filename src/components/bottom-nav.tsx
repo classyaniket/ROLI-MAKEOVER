@@ -18,8 +18,9 @@ const ITEMS = [
  * Replaces the old hamburger menu: every main section is one tap away,
  * the active tab is highlighted, and modals (z-90+) still sit above it.
  */
-export function BottomNav() {
+export function BottomNav({ showPortfolio = true }: { showPortfolio?: boolean }) {
   const pathname = usePathname();
+  const items = ITEMS.filter((item) => showPortfolio || item.href !== '/portfolio');
 
   return (
     <nav
@@ -27,7 +28,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="glass mx-3 mb-3 flex max-w-lg items-stretch justify-between gap-0.5 rounded-full px-2 py-1.5 shadow-glass-lg sm:mx-auto">
-        {ITEMS.map(({ href, label, Icon, exact }) => {
+        {items.map(({ href, label, Icon, exact }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link

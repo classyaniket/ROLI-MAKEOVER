@@ -1,19 +1,38 @@
 import Link from 'next/link';
-import { getSiteSettings, storagePublicUrl } from '@/lib/data';
+import { getActivePortfolio, getSiteSettings, storagePublicUrl } from '@/lib/data';
 import { formatHours } from '@/lib/format';
 import { phoneToTelHref } from '@/lib/phone';
-import { InstagramIcon, MapPinIcon, PhoneIcon, ClockIcon } from '@/components/icons';
+import { ClockIcon, InstagramIcon, MapPinIcon, PhoneIcon } from '@/components/icons';
+import { LogoMark } from '@/components/logo-mark';
 
-/** Public footer with contact/location, socials, quick links and a discreet Admin link. */
+function instagramHandle(url: string): string {
+  const handle = url
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+    .replace(/\/$/, '')
+    .split(/[/?#]/)[0];
+  return handle ? `@${handle}` : 'Instagram';
+}
+
+/** Public footer: brand + RM monogram, owner credit, quick links, contact and socials. */
 export async function SiteFooter() {
-  const { settings } = await getSiteSettings();
+  const [{ settings }, portfolio] = await Promise.all([getSiteSettings(), getActivePortfolio()]);
   const hours = formatHours(settings.opening_time, settings.closing_time);
   const instagrams = [
-    { url: settings.instagram_1, label: 'Instagram 1' },
-    { url: settings.instagram_2, label: 'Instagram 2' },
+    { url: settings.instagram_1, label: instagramHandle(settings.instagram_1) },
+    { url: settings.instagram_2, label: instagramHandle(settings.instagram_2) },
   ].filter((i) => i.url);
 
   const logo = settings.logo_path ? storagePublicUrl(settings.logo_path) : '';
+
+  const quickLinks = [
+    { href: '/', label: 'Home' },
+    ...(portfolio.length > 0 ? [{ href: '/portfolio', label: 'Portfolio' }] : []),
+    { href: '/services', label: 'Services' },
+    { href: '/reviews', label: 'Reviews' },
+    { href: '/about', label: 'About & Contact' },
+    { href: '/privacy', label: 'Privacy Policy' },
+    { href: '/terms', label: 'Terms' },
+  ];
 
   return (
     <footer className="relative z-10 mt-20 px-4 pb-10">
@@ -24,16 +43,19 @@ export async function SiteFooter() {
             <div className="flex items-center gap-3">
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt="" className="h-10 w-10 rounded-full object-cover" />
+                <img src={logo} alt="" className="h-11 w-11 rounded-full object-cover" />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blush-200 to-champagne-200 font-serif text-lg text-champagne-700"
-                >
-                  {settings.business_name.charAt(0) || 'R'}
-                </span>
+                <LogoMark className="h-11 w-11 shrink-0" title={`${settings.business_name} logo`} />
               )}
-              <p className="font-serif text-lg text-ink">{settings.business_name}</p>
+              <div>
+                <p className="font-serif text-lg text-ink">{settings.business_name}</p>
+                {settings.artist_name && (
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    {settings.artist_name}
+                    {settings.artist_role ? ` · ${settings.artist_role}` : ''}
+                  </p>
+                )}
+              </div>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
               {settings.tagline}
@@ -46,7 +68,7 @@ export async function SiteFooter() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full border border-white/80 bg-white/60 p-2.5 text-ink-soft transition hover:bg-white hover:text-blush-500"
-                  aria-label={ig.label}
+                  aria-label={`Instagram ${ig.label}`}
                 >
                   <InstagramIcon />
                 </a>
@@ -58,14 +80,7 @@ export async function SiteFooter() {
           <nav aria-label="Footer" className="text-sm">
             <p className="label">Explore</p>
             <ul className="space-y-2.5 text-ink-soft">
-              {[
-                { href: '/services', label: 'Services' },
-                { href: '/portfolio', label: 'Portfolio' },
-                { href: '/reviews', label: 'Reviews' },
-                { href: '/about', label: 'About & Contact' },
-                { href: '/privacy', label: 'Privacy Policy' },
-                { href: '/terms', label: 'Terms' },
-              ].map((l) => (
+              {quickLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="transition-colors hover:text-ink">
                     {l.label}
@@ -115,6 +130,19 @@ export async function SiteFooter() {
                   <span>{hours.text}</span>
                 </li>
               )}
+              {instagrams.map((ig) => (
+                <li key={`handle-${ig.url}`} className="flex items-start gap-2.5">
+                  <InstagramIcon className="mt-0.5 h-4 w-4 shrink-0 text-champagne-600" />
+                  <a
+                    href={ig.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-ink"
+                  >
+                    {ig.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

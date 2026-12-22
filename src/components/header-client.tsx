@@ -1,128 +1,105 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { cn } from '@/lib/utils';
-import { getBrowserClient } from '@/lib/supabase/client';
-import { useBooking } from '@/components/booking/booking-provider';
-
-const LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/services', label: 'Services' },
-  { href: '/portfolio', label: 'Portfolio' },
-  { href: '/reviews', label: 'Reviews' },
-  { href: '/about', label: 'About' },
-];
+import { LogoMark } from '@/components/logo-mark';
+import { CloseIcon, MenuIcon } from '@/components/icons';
+import type { NavLink } from '@/lib/navigation';
 
 interface HeaderClientProps {
+  logoPath?: string;
   businessName: string;
-  logoPath: string;
+  links: NavLink[];
   ctaLabel: string;
 }
 
 /**
- * Sticky/floating glass header. On small screens the section links live in
- * the Instagram-style bottom icon bar (see BottomNav), so the hamburger
- * menu is gone — the header keeps brand, account link and the Book Now CTA.
+ * Desktop navigation + mobile menu toggle. The Instagram-style bottom icon bar
+ * is the primary mobile navigation (see bottom-nav.tsx); this menu stays as a
+ * secondary sheet with the full link set for keyboard/screen-reader users.
  */
-export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientProps) {
+export function HeaderClient({ logoPath, businessName, links, ctaLabel }: HeaderClientProps) {
   const pathname = usePathname();
-  const [signedInPhone, setSignedInPhone] = useState<string | null>(null);
-  const { openBooking } = useBooking();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const supabase = getBrowserClient();
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setSignedInPhone(data.session?.user?.phone ?? null);
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSignedInPhone(session?.user?.phone ?? null);
-    });
-    return () => subscription.unsubscribe();
+    setOpen(false);
   }, [pathname]);
 
-  const initials = businessName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
+  const isActive = (href: string) => {
+    if (href.includes('#')) return false;
+    return href === '/' ? pathname === '/' : pathname.startsWith(href);
+  };
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="glass-pill mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
-        <Link
-          href="/"
-          className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-500"
-          aria-label={`${businessName} — home`}
-        >
-          {logoPath ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoPath} alt="" className="h-9 w-9 rounded-full object-cover" />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blush-200 to-champagne-200 font-serif text-lg text-champagne-700 shadow-soft"
-            >
-              {initials || 'R'}
-            </span>
-          )}
-          <span className="truncate font-serif text-sm font-semibold leading-tight text-ink sm:text-base">
-            {businessName}
-          </span>
-        </Link>
+    <nav className="flex items-center justify-between gap-3" aria-label="Main">
+      <Link href="/" className="flex items-center gap-2.5">
+        {logoPath ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoPath}
+            alt={`${businessName} logo`}
+            className="h-10 w-10 rounded-full border border-champagne-200 object-cover"
+          />
+        ) : (
+          <LogoMark className="h-10 w-10 shrink-0" title={`${businessName} logo`} />
+        )}
+        <span className="font-serif text-base font-medium tracking-wide text-ink">
+          {businessName}
+        </span>
+      </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-          {LINKS.map((link) => {
-            const active = pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'rounded-full px-3.5 py-2 text-sm transition-colors duration-200',
-                  active
-                    ? 'bg-white/80 text-ink shadow-soft'
-                    : 'text-ink-soft hover:bg-white/60 hover:text-ink',
-                )}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          {signedInPhone ? (
-            <Link
-              href="/account/bookings"
-              className="hidden rounded-full px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-white/60 hover:text-ink sm:block"
-            >
-              My bookings
-            </Link>
-          ) : (
-            <Link
-              href="/auth/sign-in"
-              className="hidden rounded-full px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-white/60 hover:text-ink sm:block"
-            >
-              Sign in
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={() => openBooking()}
-            className="btn-primary px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm"
+      <div className="hidden items-center gap-1 lg:flex">
+        {links.map((link) => (
+          <Link
+            key={link.id}
+            href={link.href}
+            aria-current={isActive(link.href) ? 'page' : undefined}
+            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              isActive(link.href)
+                ? 'bg-champagne-100 text-champagne-700'
+                : 'text-ink-soft hover:bg-blush-50 hover:text-ink'
+            }`}
           >
-            {ctaLabel || 'Book Now'}
-          </button>
-        </div>
+            {link.label}
+          </Link>
+        ))}
       </div>
-    </header>
+
+      <div className="flex items-center gap-2">
+        <Link href="/booking" className="btn-primary px-4 py-2 text-sm sm:px-5">
+          {ctaLabel}
+        </Link>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="btn-ghost h-10 w-10 rounded-full p-0 lg:hidden"
+          aria-expanded={open}
+          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+        >
+          {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-full mt-2 rounded-2xl border border-white/70 bg-white/95 p-2 shadow-glass backdrop-blur-xl lg:hidden">
+          {links.map((link) => (
+            <Link
+              key={link.id}
+              href={link.href}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+              className={`block rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
+                isActive(link.href)
+                  ? 'bg-champagne-50 text-champagne-700'
+                  : 'text-ink-soft hover:bg-blush-50 hover:text-ink'
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </nav>
   );
 }

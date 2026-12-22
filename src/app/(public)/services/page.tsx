@@ -35,7 +35,7 @@ export default async function ServicesPage() {
       <SectionHeading
         eyebrow="What we offer"
         title="Services & pricing"
-        description="Every service below is published by the salon. Prices shown are current displayed prices and are recorded with your booking request."
+        description="Every service below is published by the salon. Where a price is shown it is recorded with your booking request; otherwise contact the salon for details. Service images are illustrative visuals, not photographs of specific client work."
       />
 
       {!hasAny ? (
@@ -56,7 +56,7 @@ export default async function ServicesPage() {
                     id={`cat-${groupIndex}`}
                     className="mb-5 border-b border-white/70 pb-3 font-serif text-xl text-ink"
                   >
-                    {category?.name ?? 'More services'}
+                    {category?.name ?? 'All services'}
                   </h2>
                 </Reveal>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

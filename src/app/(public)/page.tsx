@@ -33,10 +33,14 @@ export default async function HomePage() {
     <>
       <Hero
         businessName={settings.business_name}
-        headline={settings.headline}
-        tagline={settings.tagline}
-        ctaLabel={settings.cta_label}
+        artistName={settings.artist_name}
+        artistRole={settings.artist_role}
+        artistExperience={settings.artist_experience}
+        locationLine={settings.location_line}
         heroImagePath={settings.hero_image_path}
+        portraitPath={settings.artist_image_path}
+        portraitPosition={settings.artist_image_position}
+        portraitZoom={settings.artist_image_zoom}
       />
 
       {/* Intro / about preview */}

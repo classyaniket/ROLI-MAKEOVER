@@ -20,7 +20,7 @@ const servicePatchSchema = z
     category_id: z.string().uuid().nullable().optional(),
     name: z.string().trim().min(1).max(120).optional(),
     description: z.string().max(2000).optional(),
-    price: z.number().min(0).max(99999999).optional(),
+    price: z.number().min(0).max(99999999).nullable().optional(),
     duration_minutes: z
       .number()
       .int()

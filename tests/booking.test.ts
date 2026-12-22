@@ -18,6 +18,12 @@ describe('booking snapshots', () => {
     expect(snapshot.priceDisplay).toBe('₹99.5');
   });
 
+  it('shows “Contact for details” when no price is published', () => {
+    const snapshot = buildServiceSnapshot({ name: 'Skin care', price: null });
+    expect(snapshot.priceDisplay).toBe('Contact for details');
+    expect(snapshot.price).toBe(0);
+  });
+
   it('uses a stable general-enquiry snapshot when no service is chosen', () => {
     expect(GENERAL_ENQUIRY.serviceName).toBe('General enquiry');
     expect(GENERAL_ENQUIRY.priceDisplay).toBe('—');

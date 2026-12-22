@@ -25,7 +25,7 @@ const serviceSchema = z.object({
   category_id: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(1).max(120),
   description: z.string().max(2000).optional(),
-  price: z.number().min(0).max(99999999),
+  price: z.number().min(0).max(99999999).nullable(),
   duration_minutes: z
     .number()
     .int()
@@ -65,6 +65,11 @@ const KNOWN_SETTINGS = new Set([
   'artist_image_path',
   'artist_name',
   'artist_bio',
+  'artist_role',
+  'artist_experience',
+  'location_line',
+  'artist_image_position',
+  'artist_image_zoom',
   'contact_phone',
   'address',
   'google_maps_url',
@@ -316,7 +321,10 @@ export async function POST(
         action: 'create',
         entity: 'services',
         entityId: data.id,
-        details: { name: parsed.data.name, price: formatPrice(parsed.data.price) },
+        details: {
+          name: parsed.data.name,
+          price: parsed.data.price == null ? 'Contact for details' : formatPrice(parsed.data.price),
+        },
       });
       return jsonOk({ item: data });
     }

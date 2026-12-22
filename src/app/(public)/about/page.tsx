@@ -4,7 +4,7 @@ import { formatHours } from '@/lib/format';
 import { phoneToTelHref } from '@/lib/phone';
 import { ContactBand } from '@/components/contact-band';
 import { Reveal } from '@/components/reveal';
-import { ImageIcon } from '@/components/icons';
+import { LogoMark } from '@/components/logo-mark';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,13 +31,18 @@ export default async function AboutPage() {
                 settings.artist_name ? `${settings.artist_name}, artist` : 'Salon artist portrait'
               }
               className="h-full w-full rounded-xl object-cover"
+              style={{
+                objectPosition: settings.artist_image_position || '50% 20%',
+                transform: `scale(${settings.artist_image_zoom || '1'})`,
+              }}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center rounded-xl bg-gradient-to-br from-blush-100 via-ivory to-champagne-100 text-center">
-              <ImageIcon className="h-10 w-10 text-champagne-500" />
-              <p className="mt-3 max-w-[16rem] px-4 text-xs leading-relaxed text-ink-faint">
-                Artist portrait will appear here once uploaded from the dashboard.
-              </p>
+            <div
+              aria-hidden="true"
+              className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-gradient-to-br from-blush-100 via-ivory to-champagne-100 text-center"
+            >
+              <LogoMark className="h-20 w-20 opacity-90" title="" />
+              <p className="font-serif text-sm text-champagne-700">{settings.artist_name}</p>
             </div>
           )}
           {settings.artist_name && (
@@ -52,6 +57,21 @@ export default async function AboutPage() {
           <h1 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
             {settings.intro_heading}
           </h1>
+          <p className="mt-3 text-sm font-medium uppercase tracking-[0.14em] text-champagne-600">
+            {settings.artist_name}
+            {settings.artist_role ? ` · ${settings.artist_role}` : ''}
+          </p>
+          <p className="mt-3 flex items-baseline gap-2">
+            <span
+              className="font-serif text-3xl text-champagne-600"
+              aria-label={`${settings.artist_experience} years of experience`}
+            >
+              {settings.artist_experience}
+            </span>
+            <span className="text-sm uppercase tracking-[0.14em] text-ink-soft">
+              Years of Experience
+            </span>
+          </p>
           <div className="mt-5 space-y-4 text-base leading-relaxed text-ink-soft">
             <p>{settings.intro_text}</p>
             {settings.artist_bio && <p>{settings.artist_bio}</p>}

@@ -38,7 +38,8 @@ export interface ServiceRow {
   category_id: string | null;
   name: string;
   description: string;
-  price: number;
+  /** null until the salon publishes a price → shown as “Contact for details”. */
+  price: number | null;
   duration_minutes: number | null;
   image_path: string | null;
   is_active: boolean;
