@@ -27,6 +27,12 @@ const config: Config = {
           600: '#a98751',
           700: '#8a6c40',
         },
+        maroon: {
+          50: '#f8f1f3',
+          100: '#efdfe4',
+          DEFAULT: '#6b1f36',
+          dark: '#541729',
+        },
         ink: {
           DEFAULT: '#4a423d',
           soft: '#6f655e',

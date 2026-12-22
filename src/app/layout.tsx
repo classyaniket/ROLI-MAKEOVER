@@ -18,9 +18,13 @@ export const metadata: Metadata = {
     template: '%s · Roli Makeover & Beauty Salon',
   },
   description:
-    'Roli Makeover & Beauty Salon — beauty salon in Ghaziabad. Browse services, portfolio and reviews, and send a booking request.',
+    'Roli Makeover & Beauty Salon — 23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad, Uttar Pradesh 201020. Browse services and send a booking request.',
   icons: {
-    icon: [{ url: '/rm-logo.svg', type: 'image/svg+xml' }],
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/rm-logo.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/apple-touch-icon.png',
   },
 };
 

@@ -14,8 +14,8 @@ vi.mock('@/lib/errors', () => ({
 import { getServerClient } from '@/lib/supabase/server';
 import { getServiceClient } from '@/lib/supabase/admin';
 
-const ADMIN_ONE = 'rolirathour786@gmail.com';
-const ADMIN_TWO = 'mrtau52@gmail.com';
+const ADMIN_ONE = 'main.admin@example.com';
+const ADMIN_TWO = 'owner.admin@example.com';
 const CUSTOMER = 'someone.else@example.com';
 
 const allowlistRows = [
@@ -138,7 +138,7 @@ describe('requireAdmin — verified-email allowlist enforcement', () => {
   });
 
   it('matches admin emails case-insensitively', async () => {
-    mockSession('Rolirathour786@Gmail.COM');
+    mockSession('Main.Admin@Example.com');
     mockServiceClient(allowlistRows);
 
     const result = await requireAdmin();
@@ -158,7 +158,7 @@ describe('requireAdmin — verified-email allowlist enforcement', () => {
 describe('isAllowlisted', () => {
   it('matches both seeded admins regardless of case/whitespace', () => {
     expect(isAllowlisted(ADMIN_ONE, allowlistRows)).toBe(true);
-    expect(isAllowlisted(' MRTau52@Gmail.com ', allowlistRows)).toBe(true);
+    expect(isAllowlisted(' Owner.Admin@Example.com ', allowlistRows)).toBe(true);
   });
 
   it('rejects any other email, empty values and inactive rows', () => {

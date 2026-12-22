@@ -51,9 +51,9 @@ export async function loadAllowlist(): Promise<AllowlistRow[] | null> {
  *
  * Authorisation requires ALL of:
  *  1. Supabase configured (else 503 + setup guidance — never fails open).
- *  2. A valid Supabase Auth session (email/password or Google OAuth).
- *  3. A CONFIRMED email on that account (email_confirmed_at set — Google
- *     accounts are confirmed by Google; password accounts must verify).
+ *  2. A valid Supabase Auth session (email + password).
+ *  3. A CONFIRMED email on that account (email_confirmed_at set, i.e. the
+ *     owner of the mailbox opened the emailed link).
  *  4. That exact email present + active in the `admin_allowlist` table,
  *     proven inside Postgres by the security-definer is_admin() RPC, with
  *     a direct service-role allowlist read as defence-in-depth fallback.

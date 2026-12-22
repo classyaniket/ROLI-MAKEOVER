@@ -12,12 +12,11 @@ export const metadata: Metadata = {
 export default function ResetPasswordPage() {
   return (
     <AuthShell
-      eyebrow="Password help"
       title="Choose a new password"
-      subtitle="Use at least 8 characters. After updating, you will sign in again with your new password."
+      subtitle="Use at least 8 characters. You will then log in with your new password."
       footer={
         <Link href="/auth/login" className="underline-offset-2 hover:underline">
-          ← Back to sign in
+          ← Back to Login
         </Link>
       }
     >

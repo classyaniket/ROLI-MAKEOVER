@@ -46,9 +46,8 @@ export default function PrivacyPage() {
           <h2 className="mb-2 font-serif text-lg text-ink">Optional sign-in</h2>
           <p>
             You can browse this site and send requests without an account. Creating an email account
-            (or continuing with Google) is optional and simply lets you save your details and view
-            your own requests later. We never use your password — sign-in is handled securely by our
-            provider.
+            is optional and simply lets you save your details and view your own requests later. We
+            never use your password — sign-in is handled securely by our provider.
           </p>
         </section>
 

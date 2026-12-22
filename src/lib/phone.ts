@@ -2,7 +2,7 @@
  * Phone number helpers for BOOKING CONTACT details and public display
  * numbers only (normalising a customer's contact number, tel: links,
  * WhatsApp digits). Phone numbers are NOT used for authentication —
- * sign-in is email + password / Google OAuth via Supabase Auth.
+ * sign-in is email + password via Supabase Auth.
  */
 
 const E164_RE = /^\+[1-9]\d{9,14}$/;

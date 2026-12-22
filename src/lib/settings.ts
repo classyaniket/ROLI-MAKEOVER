@@ -7,6 +7,15 @@
  * Every value is editable from the admin dashboard.
  */
 
+/** Structured form of the salon address, for search engines (schema.org PostalAddress). */
+export const SALON_ADDRESS = {
+  streetAddress: '23, Vijant Thapar Main Road, Shital Vihar, Khora Colony',
+  addressLocality: 'Ghaziabad',
+  addressRegion: 'Uttar Pradesh',
+  postalCode: '201020',
+  addressCountry: 'IN',
+} as const;
+
 export const SETTINGS_DEFAULTS = {
   // Brand / home
   business_name: 'Roli Makeover & Beauty Salon',
@@ -37,9 +46,9 @@ export const SETTINGS_DEFAULTS = {
   // Contact & location (supplied by the business)
   contact_phone: '076785 08603',
   address:
-    '23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad, 201020, Noida, Uttar Pradesh 201301, India',
+    '23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad, Uttar Pradesh 201020, India',
   google_maps_url:
-    'https://www.google.com/maps/search/?api=1&query=23%2C%20Vijant%20Thapar%20Main%20Road%2C%20Shital%20Vihar%2C%20Khora%20Colony%2C%20Ghaziabad%2C%20201020%2C%20Noida%2C%20Uttar%20Pradesh%20201301%2C%20India',
+    'https://www.google.com/maps/search/?api=1&query=Roli%20Makeover%20%26%20Beauty%20Salon%2C%2023%2C%20Vijant%20Thapar%20Main%20Road%2C%20Shital%20Vihar%2C%20Khora%20Colony%2C%20Ghaziabad%2C%20Uttar%20Pradesh%20201020%2C%20India',
   // Not supplied — must be set by an admin from the dashboard.
   google_review_url: '',
 

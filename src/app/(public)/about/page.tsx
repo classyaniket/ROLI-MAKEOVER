@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'About & Contact',
-  description: 'About Roli Makeover & Beauty Salon — address, hours and contact details.',
+  description:
+    'Visit Roli Makeover & Beauty Salon at 23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad, Uttar Pradesh 201020. Phone, hours and directions.',
 };
 
 export default async function AboutPage() {

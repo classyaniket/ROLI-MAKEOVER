@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useBooking } from '@/components/booking/booking-provider';
 import { LogoMark } from '@/components/logo-mark';
 import { CloseIcon, MenuIcon } from '@/components/icons';
 import type { NavLink } from '@/lib/navigation';
@@ -28,6 +29,7 @@ export function HeaderClient({
   userEmail,
 }: HeaderClientProps) {
   const pathname = usePathname();
+  const { openBooking } = useBooking();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -79,11 +81,15 @@ export function HeaderClient({
           href={userEmail ? '/account/bookings' : '/auth/login'}
           className="hidden rounded-full px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-blush-50 hover:text-ink sm:block"
         >
-          {userEmail ? 'My bookings' : 'Sign in'}
+          {userEmail ? 'My bookings' : 'Login'}
         </Link>
-        <Link href="/booking" className="btn-primary px-4 py-2 text-sm sm:px-5">
+        <button
+          type="button"
+          onClick={() => openBooking()}
+          className="btn-primary px-4 py-2 text-sm sm:px-5"
+        >
           {ctaLabel}
-        </Link>
+        </button>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

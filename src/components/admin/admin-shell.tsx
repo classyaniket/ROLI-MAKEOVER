@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { LogoMark } from '@/components/logo-mark';
 import { SignOutButton } from '@/components/sign-out-button';
 import { CloseIcon, MenuIcon } from '@/components/icons';
 
@@ -54,7 +55,10 @@ export function AdminShell({ children, email }: { children: ReactNode; email: st
     <div className="mx-auto flex min-h-screen max-w-7xl gap-6 px-3 py-4 sm:px-5">
       {/* Desktop sidebar */}
       <aside className="glass sticky top-4 hidden h-fit w-56 shrink-0 p-4 lg:block">
-        <p className="label px-3 pb-2">Dashboard</p>
+        <div className="mb-3 flex items-center gap-2.5 px-2">
+          <LogoMark className="h-11 w-11 shrink-0" />
+          <p className="font-serif text-base text-maroon">Dashboard</p>
+        </div>
         {nav}
         <div className="mt-4 border-t border-white/70 pt-4">
           <Link href="/" className="btn-ghost w-full justify-start !px-3">
@@ -76,7 +80,10 @@ export function AdminShell({ children, email }: { children: ReactNode; email: st
           >
             {menuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
-          <span className="font-serif text-sm text-ink">Admin dashboard</span>
+          <span className="flex items-center gap-2 font-serif text-sm text-ink">
+            <LogoMark className="h-8 w-8" title="" />
+            Admin dashboard
+          </span>
           <Link href="/" className="text-xs text-ink-soft underline-offset-2 hover:underline">
             Site
           </Link>

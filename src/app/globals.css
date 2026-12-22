@@ -57,6 +57,10 @@
     @apply btn bg-gradient-to-r from-blush-400 to-blush-500 text-white shadow-soft hover:shadow-glass hover:brightness-105;
   }
 
+  .btn-maroon {
+    @apply btn bg-maroon text-white shadow-soft hover:bg-maroon-dark hover:shadow-glass;
+  }
+
   .btn-secondary {
     @apply btn border border-champagne-300 bg-white/70 text-ink backdrop-blur hover:bg-white;
   }

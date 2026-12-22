@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseConfig } from '@/lib/env';
+import { SESSION_COOKIE_OPTIONS } from '@/lib/supabase/cookies';
 
 /**
  * Cookie-aware Supabase client for Server Components, Route Handlers and
@@ -17,6 +18,7 @@ export async function getServerClient(): Promise<SupabaseClient | null> {
   const cookieStore = await cookies();
 
   return createServerClient(cfg.url, cfg.anonKey, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();

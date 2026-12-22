@@ -7,8 +7,7 @@ import { getClientIp } from '@/lib/utils';
 export const dynamic = 'force-dynamic';
 
 /**
- * Ingestion point for BROWSER error reports (frontend crashes, auth/OAuth
- * failures, failed fetch calls). Validated + rate-limited + sanitized here,
+ * Ingestion point for BROWSER error reports (frontend crashes, failed fetch calls). Validated + rate-limited + sanitized here,
  * then stored server-side in the admin-only `error_logs` table. Always
  * answers quietly — logging outcomes are never leaked to the client, and
  * logging failures never crash anything.
