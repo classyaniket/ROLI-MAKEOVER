@@ -105,6 +105,13 @@ export const resetPasswordSchema = z
   });
 export type ResetPasswordFormInput = z.infer<typeof resetPasswordSchema>;
 
+/** What the reset page sends: the new password plus the emailed link's tokens. */
+export const resetPasswordRequestSchema = z.object({
+  password: passwordSchema,
+  accessToken: z.string().min(1).max(8192),
+  refreshToken: z.string().min(1).max(1024),
+});
+
 /** Formats the first Zod error into a single human-readable message. */
 export function firstZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Please check the form and try again.';

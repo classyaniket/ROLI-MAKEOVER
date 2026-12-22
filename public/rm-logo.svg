@@ -1,44 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="RM — Roli Makeover &amp; Beauty Salon">
-  <defs>
-    <linearGradient id="rmGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e9d9ae"/>
-      <stop offset="38%" stop-color="#c3a26a"/>
-      <stop offset="62%" stop-color="#a98751"/>
-      <stop offset="100%" stop-color="#d9c088"/>
-    </linearGradient>
-    <linearGradient id="rmGoldSoft" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#e6d3a3"/>
-      <stop offset="100%" stop-color="#b08e57"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Ivory disc + double champagne ring -->
-  <circle cx="60" cy="60" r="56" fill="#fdfaf6"/>
-  <circle cx="60" cy="60" r="55" fill="none" stroke="url(#rmGold)" stroke-width="1.8"/>
-  <circle cx="60" cy="60" r="49.5" fill="none" stroke="url(#rmGoldSoft)" stroke-width="0.8" opacity="0.75"/>
-
-  <!-- Crown crest centred on the inner ring -->
-  <g fill="url(#rmGold)">
-    <path d="M46.5 31 L50.5 20.5 L56 28 L60 18.5 L64 28 L69.5 20.5 L73.5 31 Z"/>
-    <rect x="46.5" y="31.8" width="27" height="2.6" rx="1.3"/>
-    <circle cx="50.5" cy="18.6" r="1.9"/>
-    <circle cx="60" cy="16.4" r="2.2"/>
-    <circle cx="69.5" cy="18.6" r="1.9"/>
-  </g>
-
-  <!-- Subtle feminine profile sweep (left) + mirrored hair sweep (right) -->
-  <path d="M24 44 C18 56 19 70 26 81" fill="none" stroke="#d97a99" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
-  <path d="M96 44 C102 56 101 70 94 81" fill="none" stroke="#c3a26a" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
-
-  <!-- Interlocked RM monogram -->
-  <text x="61" y="82" text-anchor="middle" font-family="'Playfair Display', Georgia, 'Times New Roman', serif" font-size="47" font-weight="600" letter-spacing="-3" fill="url(#rmGold)">RM</text>
-
-  <!-- Divider flourish -->
-  <g stroke="#bfa06d" stroke-width="1.2" stroke-linecap="round">
-    <line x1="41" y1="93" x2="55" y2="93"/>
-    <line x1="65" y1="93" x2="79" y2="93"/>
-  </g>
-  <rect x="57.8" y="90.8" width="4.4" height="4.4" transform="rotate(45 60 93)" fill="url(#rmGold)"/>
-  <circle cx="37" cy="93" r="1.5" fill="#d97a99" opacity="0.8"/>
-  <circle cx="83" cy="93" r="1.5" fill="#d97a99" opacity="0.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12.86 5.70 106.38 106.38" role="img" aria-labelledby="rm-title">
+  <title id="rm-title">RM monogram — Roli Makeover &amp; Beauty Salon</title>
+  <path fill="#6B1F36" fill-rule="nonzero" d="M15.86 13.86Q17.8 13.96 20.92 14.05Q24.05 14.14 27.09 14.14Q31.41 14.14 35.37 14.05Q39.32 13.96 40.98 13.96Q48.43 13.96 53.35 16.07Q58.28 18.19 60.71 21.82Q63.15 25.46 63.15 29.96Q63.15 32.72 62.05 35.85Q60.94 38.98 58.23 41.74Q55.57 44.45 51 46.23V46.6H51.6V48.2H51.24V61.89C48.63 54.55 45.34 49.44 37 48.8V48.78C35.41 48.79 33.7 48.8 31.87 48.8V69.25Q31.87 72.56 32.42 74.22Q32.98 75.87 34.59 76.42Q36.2 76.98 39.32 77.16V79Q37.21 78.82 34.03 78.77Q30.86 78.72 27.64 78.72Q24.05 78.72 20.92 78.77Q17.8 78.82 15.86 79V77.16Q18.99 76.98 20.6 76.42Q22.21 75.87 22.76 74.22Q23.32 72.56 23.32 69.25V23.62Q23.32 20.21 22.76 18.6Q22.21 16.99 20.6 16.39Q18.99 15.8 15.86 15.7ZM116.24 24.46V26.3Q113.18 26.4 111.6 26.99Q110.02 27.59 109.48 29.2Q108.94 30.81 108.94 34.22V79.85Q108.94 83.16 109.48 84.82Q110.02 86.47 111.6 87.02Q113.18 87.58 116.24 87.76V89.6Q114.17 89.42 111.06 89.37Q107.95 89.32 104.79 89.32Q101.28 89.32 98.21 89.37Q95.15 89.42 93.25 89.6V87.76Q96.32 87.58 97.9 87.02Q99.47 86.47 100.01 84.82Q100.55 83.16 100.55 79.85V30.51L78.83 90.06H77.38L59.31 42.57Q62.14 39.64 63.32 36.3Q64.02 34.31 64.31 32.45L81.16 77.77L100.55 24.74H104.79Q107.95 24.74 111.06 24.65Q114.17 24.56 116.24 24.46ZM31.87 46.25H38.04Q44.57 46.25 48.02 44.18Q51.47 42.11 52.71 38.66Q53.95 35.21 53.95 30.98Q53.95 23.71 50.5 19.71Q47.05 15.7 38.68 15.7Q34.45 15.7 33.16 17.27Q31.87 18.83 31.87 23.62ZM56.01 53.33C58.52 56.17 60.05 59.86 61.5 64C66.5 80 74 98.2 92 99C100.5 99.3 107 96.6 110.5 92.6C107.5 99.6 100.5 104.2 90 103.9C78.46 103.57 70.24 98.2 64.22 90.44V86.48L62.94 86.41Q62.07 86.37 61.33 86.29C59.28 83.01 57.53 79.45 56.01 75.75ZM52.95 48.2V46.87Q53.85 46.47 54.66 46.02V78.93Q54.66 82.24 55.25 84.13Q55.84 86.01 57.59 86.79Q59.35 87.58 62.87 87.76V89.6Q61.25 89.42 58.63 89.37Q56.02 89.32 53.67 89.32Q51.42 89.32 49.12 89.37Q46.82 89.42 45.29 89.6V87.76Q48.35 87.58 49.93 86.79Q51.51 86.01 52.05 84.13Q52.59 82.24 52.59 78.93V48.2ZM52.55 32.58Q52.45 30.4 52.05 29.2Q51.51 27.59 49.93 26.99Q48.35 26.4 45.29 26.3V24.46Q46.82 24.56 49.12 24.65Q50.43 24.7 51.74 24.72Q52.6 27.41 52.6 30.98Q52.6 31.79 52.55 32.58Z"/>
 </svg>

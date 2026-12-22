@@ -50,13 +50,13 @@ export default async function AccountBookingsPage() {
         <h1 className="font-serif text-3xl text-ink">My bookings</h1>
         <div className="mt-6">
           <EmptyState
-            title="Sign in to see your requests"
-            hint="Sign in with your email and password to view the booking requests you have sent. You can also keep browsing and booking as a guest."
+            title="Log in to see your requests"
+            hint="Log in with your email and password to view the booking requests you have sent. You can also keep browsing and booking as a guest."
           />
         </div>
         <div className="mt-6 text-center">
           <Link href="/auth/login" className="btn-primary">
-            Sign in
+            Login
           </Link>
         </div>
       </div>
@@ -77,7 +77,7 @@ export default async function AccountBookingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-champagne-600">
-            Signed in as {user.email ?? 'your account'}
+            Logged in as {user.email ?? 'your account'}
           </p>
           <h1 className="mt-2 font-serif text-3xl text-ink">My booking requests</h1>
         </div>

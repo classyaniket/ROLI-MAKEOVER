@@ -30,9 +30,8 @@ export function NotConfiguredScreen() {
         </ul>
         <p className="mt-4 text-sm text-ink-soft">
           In the Supabase dashboard also enable <strong>Email</strong> under Authentication →
-          Providers (phone stays disabled), optionally configure the <strong>Google</strong>{' '}
-          provider, and add this site&apos;s URLs to Authentication → URL Configuration. See the
-          project README for the full setup guide.
+          Providers (phone stays disabled), and add this site&apos;s URLs to Authentication → URL
+          Configuration. See the project README for the full setup guide.
         </p>
         <div className="mt-6 flex gap-3">
           <Link href="/" className="btn-secondary">

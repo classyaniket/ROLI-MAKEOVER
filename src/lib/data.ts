@@ -110,44 +110,48 @@ export async function getSiteSettings(): Promise<SiteSettingsResult> {
 export async function getServiceCategories(): Promise<ServiceCategoryRow[]> {
   const client = getPublicReadClient();
   if (!client) return [];
-  const { data } = await client
+  const { data, error } = await client
     .from('service_categories')
     .select('*')
     .eq('is_active', true)
     .order('display_order', { ascending: true });
+  if (error) await logDbError('service_categories read failed', error);
   return (data as ServiceCategoryRow[]) ?? [];
 }
 
 export async function getActiveServices(): Promise<ServiceRow[]> {
   const client = getPublicReadClient();
   if (!client) return [];
-  const { data } = await client
+  const { data, error } = await client
     .from('services')
     .select('*')
     .eq('is_active', true)
     .order('display_order', { ascending: true });
+  if (error) await logDbError('services read failed', error);
   return (data as ServiceRow[]) ?? [];
 }
 
 export async function getPortfolioCategories(): Promise<PortfolioCategoryRow[]> {
   const client = getPublicReadClient();
   if (!client) return [];
-  const { data } = await client
+  const { data, error } = await client
     .from('portfolio_categories')
     .select('*')
     .eq('is_active', true)
     .order('display_order', { ascending: true });
+  if (error) await logDbError('portfolio_categories read failed', error);
   return (data as PortfolioCategoryRow[]) ?? [];
 }
 
 export async function getActivePortfolio(): Promise<PortfolioImageRow[]> {
   const client = getPublicReadClient();
   if (!client) return [];
-  const { data } = await client
+  const { data, error } = await client
     .from('portfolio_images')
     .select('*')
     .eq('is_active', true)
     .order('display_order', { ascending: true });
+  if (error) await logDbError('portfolio_images read failed', error);
   return (data as PortfolioImageRow[]) ?? [];
 }
 

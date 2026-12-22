@@ -41,8 +41,20 @@ export interface SanitizedErrorEntry {
 const SENSITIVE_KEY_RE =
   /password|passwd|pwd|token|secret|authorization|auth[_-]?token|cookie|api[_-]?key|service[_-]?role|credential|otp|code/i;
 
+/** Free text can carry a token or an address too, whatever key it sits under. */
+function scrub(value: string): string {
+  return value
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, '[token]')
+    .replace(
+      /\b(access_token|refresh_token|token|token_hash|code|password)=[^\s&"']+/gi,
+      '$1=[redacted]',
+    )
+    .replace(/[^\s@"'<>()=,;:]+@[^\s@"'<>(),;:]+\.[a-z]{2,}/gi, '[email]');
+}
+
 function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+  const clean = scrub(value);
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
 /**

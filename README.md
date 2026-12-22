@@ -48,17 +48,17 @@ Storage).
 **Customer sign-in (optional)**
 
 - Email + password registration/sign-in (`/auth/register`, `/auth/login`) with email
-  verification, “forgot password” reset emails, and **Continue with Google** OAuth.
+  verification and “forgot password” reset emails. These are the only sign-in methods.
+  An email that already has an account is offered login and password reset instead.
   Profiles (name + email) are created by a database trigger on the customer's own row.
 - Signed-in customers see **only their own** booking requests (enforced by RLS).
 - Public browsing and guest bookings never require an account.
 
 **Admin dashboard** (`/admin`, discreet footer link only)
 
-- Exactly **two allowlisted admin emails** (seeded by migration `0005`, server-side enforced):
-  1. Main admin / website creator — `rolirathour786@gmail.com`
-  2. Salon owner admin — `mrtau52@gmail.com`
-- Email/password (or Google) sign-in via Supabase Auth; the **verified** account email is
+- Exactly **two allowlisted admin emails** (main admin and salon owner; seeded by
+  migration `0005`, enforced server-side, and deliberately not listed here).
+- Email/password sign-in via Supabase Auth; the **verified** account email is
   checked against the `admin_allowlist` table **server-side on every admin page and every
   admin API** (`requireAdmin()` → security-definer `is_admin()` RPC with a direct
   service-role allowlist fallback). Registering with any other email creates a normal
@@ -76,18 +76,18 @@ Storage).
 
 ## Tech stack
 
-| Layer      | Choice                                                                              |
-| ---------- | ----------------------------------------------------------------------------------- |
-| Framework  | Next.js 15 (App Router, RSC, route handlers), React 19                              |
-| Language   | TypeScript (strict)                                                                 |
-| Styling    | Tailwind CSS 3 + custom glassmorphism utilities                                     |
-| Fonts      | Self-hosted via `@fontsource` (no build-time font CDN calls)                        |
-| Database   | Supabase Postgres (SQL migrations + RLS)                                            |
-| Auth       | Supabase Auth — email + password (+ Google OAuth); admin = verified-email allowlist |
-| Storage    | Supabase Storage — `site-media` (public), `review-photos` (private)                 |
-| Validation | Zod (client + server)                                                               |
-| Tests      | Vitest + Testing Library (80 tests)                                                 |
-| Quality    | ESLint (`next/core-web-vitals` + TS), Prettier, `tsc --noEmit`                      |
+| Layer      | Choice                                                                  |
+| ---------- | ----------------------------------------------------------------------- |
+| Framework  | Next.js 15 (App Router, RSC, route handlers), React 19                  |
+| Language   | TypeScript (strict)                                                     |
+| Styling    | Tailwind CSS 3 + custom glassmorphism utilities                         |
+| Fonts      | Self-hosted via `@fontsource` (no build-time font CDN calls)            |
+| Database   | Supabase Postgres (SQL migrations + RLS)                                |
+| Auth       | Supabase Auth — email + password only; admin = verified-email allowlist |
+| Storage    | Supabase Storage — `site-media` (public), `review-photos` (private)     |
+| Validation | Zod (client + server)                                                   |
+| Tests      | Vitest + Testing Library                                                |
+| Quality    | ESLint (`next/core-web-vitals` + TS), Prettier, `tsc --noEmit`          |
 
 ---
 
@@ -121,18 +121,19 @@ _not configured_ error — **they never fail open**.
      allowlist** (exactly two verified-email admins; phone identity removed), verified-email
      `is_admin()`, customer-profile sync triggers, `admin_email` audit column, and the
      admin-only **`error_logs`** table for centralized logging.
+   - `supabase/migrations/0006_data_api_grants.sql` — public and customer read grants.
+   - `supabase/migrations/0007_auth_repair_and_address.sql` — server (service role) grants,
+     approved-review photo access, missing customer profiles, corrected shop address.
 3. **Configure Authentication** (Dashboard → Authentication):
    - **Providers → Email**: enabled, “Confirm email” **ON** (users verify via emailed link).
    - **Providers → Phone**: **disabled** — phone/OTP sign-in was removed entirely.
-   - **Providers → Google** (optional but recommended): create a Google OAuth client
-     (Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Web client) with
-     redirect URI `https://<PROJECT_REF>.supabase.co/auth/v1/callback`, then paste its
-     Client ID/Secret here and enable the provider. The “Continue with Google” button
-     works as soon as this is done; until then it shows a friendly “not available yet”
-     message. No secret is ever needed in this repo.
+   - **All social providers**: disabled.
+   - **SMTP**: configure a custom SMTP provider. Supabase's built-in mailer only delivers
+     to project team members and allows very few emails per hour, so customers would not
+     receive confirmation or reset emails.
    - **URL Configuration**: Site URL = your production origin (e.g.
      `https://roli-makeover.vercel.app`); redirect allow-list must include
-     `<Site URL>/auth/callback`, `<Site URL>/auth/reset-password`, `http://localhost:3000/**`
+     `<Site URL>/auth/confirm`, `<Site URL>/auth/reset-password`, `http://localhost:3000/**`
      for local dev, and your Vercel preview pattern (e.g.
      `https://**-aniket-c736.vercel.app/**`) so preview deployments can sign in.
 4. **Environment variables** (`.env.local`, see `.env.example` — never commit real values):
@@ -149,11 +150,11 @@ _not configured_ error — **they never fail open**.
 ### How the two admins are allowlisted
 
 - Migration `0005` seeds **exactly two rows** in `public.admin_allowlist` with `role='admin'`:
-  `rolirathour786@gmail.com` and `mrtau52@gmail.com` — _identity identifiers_, never passwords.
+  two private addresses — _identity identifiers_, never passwords.
   The old phone-identity column is dropped; any other legacy rows are deactivated.
-- Authentication is **email + password** (email verification required) or **Google OAuth**.
+- Authentication is **email + password** (email verification required).
   Both produce a session whose email is _confirmed_ (`email_confirmed_at`), which is what
-  the authorisation checks — so both sign-in methods obey identical admin rules.
+  the authorisation checks.
 - After sign-in, `requireAdmin()` proves membership server-side:
   `public.is_admin()` (security definer — joins the session user to the allowlist on the
   lower-cased, confirmed email without exposing the table to clients) with a direct
@@ -166,7 +167,7 @@ _not configured_ error — **they never fail open**.
   database operations) can change it.
 - First-time admin setup: each admin opens `/auth/register`, registers with their
   allowlisted email, chooses their **own** password, and confirms via the emailed link
-  (or uses Continue with Google with that same Google account). From then on that
+  (or, if that email already has an account, resets its password). From then on that
   verified email is an administrator everywhere — pages, APIs, storage and RLS.
 - To add/rotate an admin, edit `admin_allowlist` directly in the database (audited ops
   practice) — there is **no self-registration path**.
@@ -181,8 +182,8 @@ the public contact number. The public contact phone (`076785 08603`) is a separa
 ### Business content pre-filled (all editable in the dashboard)
 
 - Business name: Roli Makeover & Beauty Salon
-- Address: 23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad, 201020,
-  Noida, Uttar Pradesh 201301, India
+- Address: 23, Vijant Thapar Main Road, Shital Vihar, Khora Colony, Ghaziabad,
+  Uttar Pradesh 201020, India
 - Phone: 076785 08603 · Hours: closing time 22:00 (“Closes 10 PM”) — **opening time left
   empty on purpose** (never invented; only verified values are displayed)
 - Instagram: <https://www.instagram.com/itz_roli1/> and
@@ -254,8 +255,10 @@ npm run build         # production build
 - `admin-auth.test.ts` — verified-email allowlist enforcement: two admins allowed,
   third email denied server-side, unverified admin email denied, unconfigured fails
   closed (503), fallback path, inactive rows, case-insensitive matching.
-- `auth-forms.test.tsx` — login/register validation, password visibility toggle,
-  friendly (non-raw) auth error messages, verification-required flow.
+- `auth-forms.test.tsx` — login/register/reset forms: validation, password visibility,
+  duplicate-email recovery path, friendly (non-raw) error messages.
+- `auth-api.test.ts` — auth endpoints: duplicate and unconfirmed accounts, same-origin
+  check, session revocation after a reset, and no passwords or tokens in logs.
 - `error-log.test.ts` — diagnostic sanitization (secret redaction, query stripping)
   and the never-throws logging contract.
 - `booking-modal.test.tsx` — Book Now carries service + price, validation blocks empty
@@ -284,10 +287,8 @@ npm run build         # production build
 
 - A real Supabase project with **Email** auth enabled (phone auth disabled) and email
   verification on; production Site URL + redirect allow-list configured (see step 3).
-- Google OAuth client credentials in Supabase → Authentication → Providers → Google for
-  “Continue with Google” (the button degrades gracefully until configured).
-- Each of the two admin emails must complete one registration + email confirmation
-  (or Google sign-in with that account) before dashboard access.
+- Custom SMTP credentials in Supabase → Authentication → Emails → SMTP Settings.
+- Each of the two admin emails must complete one registration + email confirmation before dashboard access.
 - Optional: exact Google review URL, WhatsApp destination number, real photos/content.
 
 ---

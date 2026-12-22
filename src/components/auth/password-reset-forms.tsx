@@ -1,20 +1,20 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getBrowserClient } from '@/lib/supabase/client';
+import { postAuth, takeLinkResult } from '@/lib/auth/client';
 import { validateAuthForm } from '@/lib/auth/validate';
 import { forgotPasswordSchema, resetPasswordSchema } from '@/lib/validation';
-import { normalizeEmail } from '@/lib/auth/email';
-import { describeAuthError } from '@/lib/auth/messages';
-import { reportClientError } from '@/lib/error-report';
+import { CheckIcon } from '@/components/icons';
+import { Notice } from '@/components/auth/notice';
 import { PasswordField } from '@/components/auth/password-field';
-import { AlertIcon, CheckIcon } from '@/components/icons';
+import { SubmitButton } from '@/components/auth/submit-button';
+import { TextField } from '@/components/auth/text-field';
 
 /**
- * Step 1 — request a reset email. The response shown is identical whether
- * or not an account exists for the address (no account enumeration).
+ * Step 1 — request a reset email. The success message is identical whether or
+ * not an account exists for the address.
  */
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
@@ -32,116 +32,73 @@ export function ForgotPasswordForm() {
       return;
     }
 
-    const supabase = getBrowserClient();
-    if (!supabase) {
-      setError('Password reset is not available right now. Please try again later.');
-      return;
-    }
-
     setBusy(true);
-    const redirectTo = new URL('/auth/reset-password', window.location.origin).toString();
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      normalizeEmail(check.data.email),
-      {
-        redirectTo,
-      },
-    );
+    const result = await postAuth('forgot-password', check.data);
     setBusy(false);
-
-    if (resetError) {
-      reportClientError({
-        category: 'auth',
-        message: resetError.message,
-        details: { context: 'forgot-password' },
-      });
-      setError(describeAuthError(resetError.message, 'reset'));
-      return;
-    }
-    setSent(true);
+    if (!result.ok) setError(result.error);
+    else setSent(true);
   };
 
   if (sent) {
     return (
-      <div className="text-center">
-        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-champagne-100 text-champagne-700">
+      <div role="status" className="text-center">
+        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-maroon-50 text-maroon">
           <CheckIcon className="h-6 w-6" />
         </span>
         <h2 className="font-serif text-xl text-ink">Check your inbox</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          If an account exists for that email address, we have sent a link to choose a new password.
-          The link expires soon — please also check your spam folder.
+          If an account exists for that email address, a link to choose a new password is on its
+          way. It works once and expires within an hour. Please check your spam folder too.
         </p>
         <Link href="/auth/login" className="btn-secondary mt-5 w-full">
-          Back to sign in
+          Back to Login
         </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <label htmlFor="forgot-email" className="label">
-        Email address
-      </label>
-      <input
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <TextField
         id="forgot-email"
-        className="input"
+        label="Email Address"
         type="email"
         autoComplete="email"
         placeholder="you@example.com"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
+        onChange={setEmail}
       />
-
-      {error && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl bg-blush-100 p-3 text-sm text-blush-600"
-        >
-          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
-        </p>
-      )}
-
-      <button type="submit" disabled={busy} className="btn-primary mt-5 w-full">
-        {busy ? 'Sending…' : 'Send reset link'}
-      </button>
+      {error && <Notice kind="error">{error}</Notice>}
+      <SubmitButton busy={busy} busyLabel="Sending…">
+        Send Reset Link
+      </SubmitButton>
     </form>
   );
 }
 
 /**
- * Step 2 — arrive from the emailed link (via /auth/callback, which exchanges
- * the one-time code for a recovery session), then set a new password.
+ * Step 2 — opened from the emailed link. The one-time tokens live in memory
+ * only and go straight to the server together with the new password.
  */
 export function ResetPasswordForm() {
   const router = useRouter();
-  const [state, setState] = useState<'checking' | 'ready' | 'invalid'>('checking');
+  const [tokens, setTokens] = useState<{ accessToken: string; refreshToken: string } | null>(null);
+  const [checking, setChecking] = useState(true);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const read = useRef(false);
 
   useEffect(() => {
-    const supabase = getBrowserClient();
-    if (!supabase) {
-      setState('invalid');
-      return;
+    // The link can only be read once (effects run twice in development).
+    if (read.current) return;
+    read.current = true;
+    const link = takeLinkResult();
+    if (link.type === 'recovery' && link.accessToken && link.refreshToken) {
+      setTokens({ accessToken: link.accessToken, refreshToken: link.refreshToken });
     }
-    let cancelled = false;
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (cancelled) return;
-      if (event === 'PASSWORD_RECOVERY' || session) setState('ready');
-    });
-    supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled && data.session) setState('ready');
-      else if (!cancelled) setState((s) => (s === 'ready' ? s : 'invalid'));
-    });
-    return () => {
-      cancelled = true;
-      sub.subscription.unsubscribe();
-    };
+    setChecking(false);
   }, []);
 
   const submit = async (e: FormEvent) => {
@@ -154,85 +111,61 @@ export function ResetPasswordForm() {
       return;
     }
 
-    const supabase = getBrowserClient();
-    if (!supabase) {
-      setError('Unable to complete your request. Please try again.');
-      return;
-    }
-
     setBusy(true);
-    const { error: updateError } = await supabase.auth.updateUser({
-      password: check.data.password,
-    });
-    if (updateError) {
+    const result = await postAuth('reset-password', { password: check.data.password, ...tokens });
+    if (!result.ok) {
       setBusy(false);
-      reportClientError({
-        category: 'auth',
-        message: updateError.message,
-        details: { context: 'reset-password' },
-      });
-      setError(describeAuthError(updateError.message, 'reset'));
+      setError(result.error);
       return;
     }
-
-    // Password changed: end the recovery session and ask for a fresh sign-in.
-    await supabase.auth.signOut();
     router.push('/auth/login?message=password_updated');
     router.refresh();
   };
 
-  if (state === 'checking') {
-    return <p className="text-center text-sm text-ink-soft">Checking your reset link…</p>;
+  if (checking) {
+    return (
+      <p role="status" className="text-center text-sm text-ink-soft">
+        Checking your reset link…
+      </p>
+    );
   }
 
-  if (state === 'invalid') {
+  if (!tokens) {
     return (
       <div className="text-center">
         <p className="text-sm leading-relaxed text-ink-soft">
-          This reset link is invalid or has expired. Please request a new one and open it from your
-          inbox.
+          This reset link is invalid, already used or expired. Please request a new one and open the
+          latest email.
         </p>
-        <Link href="/auth/forgot-password" className="btn-primary mt-5 w-full">
-          Request a new reset link
+        <Link href="/auth/forgot-password" className="btn-maroon mt-5 w-full">
+          Request a new link
         </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className="space-y-4">
       <PasswordField
         id="reset-password"
-        label="New password"
+        label="New Password"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
         placeholder="At least 8 characters"
       />
-      <div className="mt-4">
-        <PasswordField
-          id="reset-confirm"
-          label="Confirm new password"
-          value={confirmPassword}
-          onChange={setConfirmPassword}
-          autoComplete="new-password"
-          placeholder="Repeat your new password"
-        />
-      </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl bg-blush-100 p-3 text-sm text-blush-600"
-        >
-          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
-        </p>
-      )}
-
-      <button type="submit" disabled={busy} className="btn-primary mt-5 w-full">
-        {busy ? 'Updating…' : 'Set new password'}
-      </button>
+      <PasswordField
+        id="reset-confirm"
+        label="Confirm New Password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+        placeholder="Repeat your new password"
+      />
+      {error && <Notice kind="error">{error}</Notice>}
+      <SubmitButton busy={busy} busyLabel="Updating…">
+        Set New Password
+      </SubmitButton>
     </form>
   );
 }

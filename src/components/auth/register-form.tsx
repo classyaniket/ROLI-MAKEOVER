@@ -2,179 +2,154 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { getBrowserClient } from '@/lib/supabase/client';
+import { postAuth } from '@/lib/auth/client';
+import { normalizeEmail } from '@/lib/auth/email';
 import { validateAuthForm } from '@/lib/auth/validate';
 import { registerSchema } from '@/lib/validation';
-import { normalizeEmail } from '@/lib/auth/email';
-import { describeAuthError } from '@/lib/auth/messages';
-import { reportClientError } from '@/lib/error-report';
+import { CheckIcon } from '@/components/icons';
+import { Notice, authLinkClass } from '@/components/auth/notice';
 import { PasswordField } from '@/components/auth/password-field';
-import { AlertIcon, CheckIcon } from '@/components/icons';
+import { SubmitButton } from '@/components/auth/submit-button';
+import { TextField } from '@/components/auth/text-field';
 
-/**
- * Customer registration: full name + email + password (+ confirmation).
- * The profile row (id, email, display name) is created by the database
- * trigger on auth.users — never trusted from the client. Registering with
- * any email creates a normal customer; admin rights come only from the
- * server-side email allowlist.
- */
+type Outcome = 'created' | 'confirm_email' | 'confirm_existing';
+
+const HEADINGS: Record<Outcome, string> = {
+  created: 'Your account is ready',
+  confirm_email: 'Confirm your email',
+  confirm_existing: 'You had already started signing up',
+};
+
+/** Customer registration. The account itself is created on the server. */
 export function RegisterForm() {
-  const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [checkEmail, setCheckEmail] = useState(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const check = validateAuthForm(registerSchema, { fullName, email, password, confirmPassword });
+    const values = { fullName, email, password, confirmPassword };
+    const check = validateAuthForm(registerSchema, values);
     if (!check.ok) {
-      setError(check.message);
-      return;
-    }
-
-    const supabase = getBrowserClient();
-    if (!supabase) {
-      setError('Registration is not available right now. Please try again later.');
+      setError({ message: check.message });
       return;
     }
 
     setBusy(true);
-    const callback = new URL('/auth/callback', window.location.origin);
-    callback.searchParams.set('next', '/account/bookings');
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email: normalizeEmail(check.data.email),
-      password: check.data.password,
-      options: {
-        data: { full_name: check.data.fullName },
-        emailRedirectTo: callback.toString(),
-      },
-    });
+    const result = await postAuth<{ status: Outcome }>('register', values);
     setBusy(false);
-
-    if (signUpError) {
-      reportClientError({
-        category: 'auth',
-        message: signUpError.message,
-        details: { context: 'register' },
-      });
-      setError(describeAuthError(signUpError.message, 'register'));
+    if (!result.ok) {
+      setError({ message: result.error, code: result.code });
       return;
     }
-
-    // Enumeration-safe duplicate: Supabase returns a user with no identities.
-    if (data.user && (data.user.identities?.length ?? 0) === 0) {
-      setError('An account with this email already exists. Try signing in instead.');
-      return;
-    }
-
-    if (data.session) {
-      // Email confirmation disabled on this project → straight in.
-      router.push('/account/bookings');
-      router.refresh();
-      return;
-    }
-
-    // Confirmation required (the production setting): ask them to verify.
-    setCheckEmail(true);
+    setPassword('');
+    setConfirmPassword('');
+    setOutcome(result.data.status);
   };
 
-  if (checkEmail) {
+  if (outcome) {
+    const address = <span className="break-all font-medium text-ink">{normalizeEmail(email)}</span>;
     return (
-      <div className="text-center">
-        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-champagne-100 text-champagne-700">
+      <div role="status" className="text-center">
+        <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-maroon-50 text-maroon">
           <CheckIcon className="h-6 w-6" />
         </span>
-        <h2 className="font-serif text-xl text-ink">Almost done</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          We sent a verification link to{' '}
-          <span className="font-medium text-ink">{normalizeEmail(email)}</span>. Open it to confirm
-          your email address, then sign in.
-        </p>
-        <Link href="/auth/login" className="btn-primary mt-5 w-full">
-          Go to sign in
+        <h2 className="font-serif text-xl text-ink">{HEADINGS[outcome]}</h2>
+        <div className="mt-2 space-y-3 text-sm leading-relaxed text-ink-soft">
+          {outcome === 'created' && <p>You can now log in with your email and password.</p>}
+          {outcome === 'confirm_email' && (
+            <p>
+              We sent a confirmation link to {address}. Open it, then log in. Please check your spam
+              folder too.
+            </p>
+          )}
+          {outcome === 'confirm_existing' && (
+            <>
+              <p>
+                {address} was registered earlier but never confirmed, so we sent a new confirmation
+                link.
+              </p>
+              <p>
+                For your security, the password you entered now was <strong>not</strong> saved. If
+                you do not remember the first one, reset it after confirming.
+              </p>
+            </>
+          )}
+        </div>
+        <Link href="/auth/login" className="btn-maroon mt-5 w-full">
+          Go to Login
         </Link>
+        {outcome === 'confirm_existing' && (
+          <Link href="/auth/forgot-password" className="btn-secondary mt-3 w-full">
+            Reset Password
+          </Link>
+        )}
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <label htmlFor="register-name" className="label">
-        Full name
-      </label>
-      <input
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <TextField
         id="register-name"
-        className="input"
-        type="text"
+        label="Full Name"
         autoComplete="name"
         placeholder="Your full name"
         maxLength={100}
         value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        required
+        onChange={setFullName}
       />
-
-      <label htmlFor="register-email" className="label mt-4">
-        Email address
-      </label>
-      <input
+      <TextField
         id="register-email"
-        className="input"
+        label="Email Address"
         type="email"
         autoComplete="email"
         placeholder="you@example.com"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
+        onChange={setEmail}
+      />
+      <PasswordField
+        id="register-password"
+        label="Password"
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+        placeholder="At least 8 characters"
+      />
+      <PasswordField
+        id="register-confirm"
+        label="Confirm Password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+        placeholder="Repeat your password"
       />
 
-      <div className="mt-4">
-        <PasswordField
-          id="register-password"
-          label="Password"
-          value={password}
-          onChange={setPassword}
-          autoComplete="new-password"
-          placeholder="At least 8 characters"
-        />
-      </div>
-
-      <div className="mt-4">
-        <PasswordField
-          id="register-confirm"
-          label="Confirm password"
-          value={confirmPassword}
-          onChange={setConfirmPassword}
-          autoComplete="new-password"
-          placeholder="Repeat your password"
-        />
-      </div>
-
       {error && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl bg-blush-100 p-3 text-sm text-blush-600"
-        >
-          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
-        </p>
+        <Notice kind="error">
+          {error.message}
+          {error.code === 'user_already_exists' && (
+            <span className="mt-1.5 flex gap-4">
+              <Link href="/auth/login" className={authLinkClass}>
+                Login
+              </Link>
+              <Link href="/auth/forgot-password" className={authLinkClass}>
+                Reset password
+              </Link>
+            </span>
+          )}
+        </Notice>
       )}
 
-      <button type="submit" disabled={busy} className="btn-primary mt-5 w-full">
-        {busy ? 'Creating account…' : 'Create account'}
-      </button>
-
-      <p className="mt-4 text-center text-xs leading-relaxed text-ink-faint">
-        We will email you a verification link to confirm this address. Your password is stored
-        securely by our sign-in provider — never on this website.
-      </p>
+      <SubmitButton busy={busy} busyLabel="Creating account…">
+        Create Account
+      </SubmitButton>
     </form>
   );
 }

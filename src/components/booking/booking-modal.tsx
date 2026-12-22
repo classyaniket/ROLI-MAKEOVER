@@ -118,20 +118,9 @@ export function BookingModal({
     // Optional customer sign-in prefill.
     (async () => {
       try {
-        const { getBrowserClient } = await import('@/lib/supabase/client');
-        const supabase = getBrowserClient();
-        if (!supabase) return;
-        const { data } = await supabase.auth.getSession();
-        const uid = data.session?.user?.id;
-        if (!uid || !supabase) return;
-        const { data: profile } = await supabase
-          .from('customer_profiles')
-          .select('display_name')
-          .eq('id', uid)
-          .maybeSingle();
-        if (!cancelled && profile) {
-          setName((n) => n || profile.display_name || '');
-        }
+        const res = await fetch('/api/account/profile');
+        const data = (await res.json()) as { displayName?: string | null };
+        if (!cancelled && data.displayName) setName((n) => n || data.displayName || '');
       } catch {
         // Guest booking works regardless.
       }
