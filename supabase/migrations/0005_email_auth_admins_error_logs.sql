@@ -27,6 +27,9 @@ alter table public.admin_allowlist
   add column if not exists email text,
   add column if not exists role text not null default 'admin';
 
+-- Legacy phone column must tolerate NULLs before the email rows are seeded.
+alter table public.admin_allowlist alter column phone_e164 drop not null;
+
 alter table public.admin_allowlist drop constraint if exists admin_allowlist_role_check;
 alter table public.admin_allowlist
   add constraint admin_allowlist_role_check check (role in ('admin'));
@@ -47,6 +50,10 @@ where email is null and phone_e164 is not null;
 
 -- Any legacy rows that did not map are retired (exactly two admins exist).
 update public.admin_allowlist set is_active = false where email is null;
+
+-- Unique index first so the upsert below can infer its conflict target.
+create unique index if not exists admin_allowlist_email_uidx
+  on public.admin_allowlist (email);
 
 -- Seed exactly the two authorised admin emails (identifiers, not credentials).
 insert into public.admin_allowlist (email, role, label, is_active, created_by) values
