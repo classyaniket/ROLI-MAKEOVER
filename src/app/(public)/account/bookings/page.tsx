@@ -36,7 +36,7 @@ interface BookingRow {
 export default async function AccountBookingsPage() {
   const supabase = await getServerClient();
 
-  let user: { id: string; phone?: string } | null = null;
+  let user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null = null;
   if (supabase) {
     const {
       data: { user: sessionUser },
@@ -51,11 +51,11 @@ export default async function AccountBookingsPage() {
         <div className="mt-6">
           <EmptyState
             title="Sign in to see your requests"
-            hint="Use your phone number and a one-time code to view the booking requests you have sent. You can also keep browsing and booking as a guest."
+            hint="Sign in with your email and password to view the booking requests you have sent. You can also keep browsing and booking as a guest."
           />
         </div>
         <div className="mt-6 text-center">
-          <Link href="/auth/sign-in" className="btn-primary">
+          <Link href="/auth/login" className="btn-primary">
             Sign in
           </Link>
         </div>
@@ -77,7 +77,7 @@ export default async function AccountBookingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-champagne-600">
-            Signed in as {user.phone}
+            Signed in as {user.email ?? 'your account'}
           </p>
           <h1 className="mt-2 font-serif text-3xl text-ink">My booking requests</h1>
         </div>

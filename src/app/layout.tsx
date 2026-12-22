@@ -7,6 +7,7 @@ import '@fontsource/playfair-display/700.css';
 import './globals.css';
 
 import { AmbientBackground } from '@/components/ambient-background';
+import { ErrorReporter } from '@/components/error-reporter';
 import { BookingProvider } from '@/components/booking/booking-provider';
 import { getSiteSettings } from '@/lib/data';
 
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to content
         </a>
         <AmbientBackground />
+        <ErrorReporter />
         <BookingProvider
           contactPhone={settings.contact_phone}
           businessName={settings.business_name}

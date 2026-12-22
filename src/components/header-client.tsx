@@ -12,6 +12,7 @@ interface HeaderClientProps {
   businessName: string;
   links: NavLink[];
   ctaLabel: string;
+  userEmail?: string;
 }
 
 /**
@@ -19,7 +20,13 @@ interface HeaderClientProps {
  * is the primary mobile navigation (see bottom-nav.tsx); this menu stays as a
  * secondary sheet with the full link set for keyboard/screen-reader users.
  */
-export function HeaderClient({ logoPath, businessName, links, ctaLabel }: HeaderClientProps) {
+export function HeaderClient({
+  logoPath,
+  businessName,
+  links,
+  ctaLabel,
+  userEmail,
+}: HeaderClientProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -68,6 +75,12 @@ export function HeaderClient({ logoPath, businessName, links, ctaLabel }: Header
       </div>
 
       <div className="flex items-center gap-2">
+        <Link
+          href={userEmail ? '/account/bookings' : '/auth/login'}
+          className="hidden rounded-full px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-blush-50 hover:text-ink sm:block"
+        >
+          {userEmail ? 'My bookings' : 'Sign in'}
+        </Link>
         <Link href="/booking" className="btn-primary px-4 py-2 text-sm sm:px-5">
           {ctaLabel}
         </Link>

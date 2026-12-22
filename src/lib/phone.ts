@@ -1,9 +1,8 @@
 /**
- * Phone number helpers.
- *
- * Admin/customer identity numbers are E.164 strings (e.g. "+917503776772").
- * They are used as *identifiers* — never as passwords or reusable credentials.
- * Authentication always goes through the Supabase phone-OTP flow.
+ * Phone number helpers for BOOKING CONTACT details and public display
+ * numbers only (normalising a customer's contact number, tel: links,
+ * WhatsApp digits). Phone numbers are NOT used for authentication —
+ * sign-in is email + password / Google OAuth via Supabase Auth.
  */
 
 const E164_RE = /^\+[1-9]\d{9,14}$/;
@@ -55,28 +54,6 @@ export function normalizePhoneE164(input: string): string | null {
 /** Digits only, no plus — the format used for wa.me links. */
 export function toDigits(phone: string): string {
   return phone.replace(/\D/g, '');
-}
-
-/**
- * Allowlist matching used (server-side) to decide admin access.
- * Compares digit-only forms; also matches on the last 10 digits so that
- * "+91XXXXXXXXXX", "91XXXXXXXXXX" and "XXXXXXXXXX" all identify the same
- * Indian number. Two *different* numbers can never share the last 10 digits.
- */
-export function phoneMatchesAllowlist(
-  phone: string | null | undefined,
-  allowlist: string[],
-): boolean {
-  if (!phone) return false;
-  const subject = toDigits(phone);
-  if (subject.length < 10) return false;
-  const subjectTail = subject.slice(-10);
-
-  return allowlist.some((allowed) => {
-    const candidate = toDigits(allowed);
-    if (!candidate) return false;
-    return candidate === subject || candidate.slice(-10) === subjectTail;
-  });
 }
 
 /** Display formatting for the public contact number: "076785 08603" → tel: link. */

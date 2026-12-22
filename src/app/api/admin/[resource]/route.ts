@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth/admin';
 import { getServiceClient } from '@/lib/supabase/admin';
 import { logAdminAction } from '@/lib/audit';
-import { jsonError, jsonOk } from '@/lib/api';
+import { dbErrorResponse, guardErrorMessage, jsonError, jsonOk } from '@/lib/api';
 import { slugify, formatPrice } from '@/lib/format';
 import { z } from 'zod';
 
@@ -90,7 +90,8 @@ type Resource =
   | 'bookings'
   | 'reviews'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'error-logs';
 
 function parseResource(value: string): Resource | null {
   const allowed: Resource[] = [
@@ -103,6 +104,7 @@ function parseResource(value: string): Resource | null {
     'reviews',
     'settings',
     'audit',
+    'error-logs',
   ];
   return allowed.includes(value as Resource) ? (value as Resource) : null;
 }
@@ -116,7 +118,7 @@ export async function GET(
   if (!resource) return jsonError('Unknown resource.', 404);
 
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   const svc = getServiceClient();
   if (!svc) return jsonError('Server storage/database is not configured.', 503);
@@ -152,7 +154,7 @@ export async function GET(
         .from('service_categories')
         .select('*')
         .order('display_order', { ascending: true });
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ categories: data ?? [] });
     }
     case 'services': {
@@ -161,7 +163,7 @@ export async function GET(
         .select('*')
         .order('display_order', { ascending: true })
         .order('created_at', { ascending: true });
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ services: data ?? [] });
     }
     case 'portfolio-categories': {
@@ -169,7 +171,7 @@ export async function GET(
         .from('portfolio_categories')
         .select('*')
         .order('display_order', { ascending: true });
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ categories: data ?? [] });
     }
     case 'portfolio': {
@@ -178,7 +180,7 @@ export async function GET(
         .select('*')
         .order('display_order', { ascending: true })
         .order('created_at', { ascending: true });
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ images: data ?? [] });
     }
     case 'bookings': {
@@ -187,7 +189,7 @@ export async function GET(
         .select('*')
         .order('created_at', { ascending: false })
         .limit(300);
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ bookings: data ?? [] });
     }
     case 'reviews': {
@@ -196,7 +198,7 @@ export async function GET(
         .select('*, review_photos(id, image_path)')
         .order('created_at', { ascending: false })
         .limit(300);
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
 
       // Photos live in a private bucket — hand the dashboard short-lived
       // signed URLs (1 hour) so pending review photos stay non-public.
@@ -221,7 +223,7 @@ export async function GET(
     }
     case 'settings': {
       const { data, error } = await svc.from('site_settings').select('key, value');
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       const settings: Record<string, string> = {};
       for (const row of (data ?? []) as { key: string; value: unknown }[]) {
         settings[row.key] = typeof row.value === 'string' ? row.value : String(row.value ?? '');
@@ -234,8 +236,17 @@ export async function GET(
         .select('*')
         .order('created_at', { ascending: false })
         .limit(200);
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       return jsonOk({ entries: data ?? [] });
+    }
+    case 'error-logs': {
+      const { data, error } = await svc
+        .from('error_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) return dbErrorResponse('admin:error-logs', error);
+      return jsonOk({ logs: data ?? [] });
     }
     default:
       return jsonError('Unknown resource.', 404);
@@ -251,7 +262,7 @@ export async function POST(
   if (!resource) return jsonError('Unknown resource.', 404);
 
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   const svc = getServiceClient();
   if (!svc) return jsonError('Server storage/database is not configured.', 503);
@@ -282,14 +293,17 @@ export async function POST(
         .select()
         .single();
       if (error) {
-        return jsonError(
-          error.code === '23505' ? 'That category already exists.' : error.message,
+        if (error.code === '23505') return jsonError('That category already exists.', 400);
+        return dbErrorResponse(
+          `admin create:${resource}`,
+          error,
           400,
+          'Could not save. Please check the details and try again.',
         );
       }
       await logAdminAction({
         adminUserId: admin.userId,
-        adminPhone: admin.phone,
+        adminEmail: admin.email,
         action: 'create',
         entity: table,
         entityId: data.id,
@@ -314,10 +328,16 @@ export async function POST(
         })
         .select()
         .single();
-      if (error) return jsonError(error.message, 400);
+      if (error)
+        return dbErrorResponse(
+          `admin create:${resource}`,
+          error,
+          400,
+          'Could not save. Please check the details and try again.',
+        );
       await logAdminAction({
         adminUserId: admin.userId,
-        adminPhone: admin.phone,
+        adminEmail: admin.email,
         action: 'create',
         entity: 'services',
         entityId: data.id,
@@ -342,10 +362,16 @@ export async function POST(
         })
         .select()
         .single();
-      if (error) return jsonError(error.message, 400);
+      if (error)
+        return dbErrorResponse(
+          `admin create:${resource}`,
+          error,
+          400,
+          'Could not save. Please check the details and try again.',
+        );
       await logAdminAction({
         adminUserId: admin.userId,
-        adminPhone: admin.phone,
+        adminEmail: admin.email,
         action: 'create',
         entity: 'portfolio_images',
         entityId: data.id,
@@ -367,7 +393,7 @@ export async function PATCH(
   if (!resource) return jsonError('Unknown resource.', 404);
 
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   const svc = getServiceClient();
   if (!svc) return jsonError('Server storage/database is not configured.', 503);
@@ -419,14 +445,14 @@ export async function PATCH(
       }
       const { error } = await svc
         .from('site_settings')
-        .upsert({ key, value, updated_by: admin.phone }, { onConflict: 'key' });
-      if (error) return jsonError(error.message, 500);
+        .upsert({ key, value, updated_by: admin.email }, { onConflict: 'key' });
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
       changedKeys.push(key);
     }
 
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: 'update_settings',
       entity: 'site_settings',
       details: { keys: changedKeys },
@@ -448,11 +474,11 @@ export async function PATCH(
 
     for (const [index, id] of parsed.data.ids.entries()) {
       const { error } = await svc.from(table).update({ display_order: index }).eq('id', id);
-      if (error) return jsonError(error.message, 500);
+      if (error) return dbErrorResponse(`admin:${resource}`, error);
     }
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: 'reorder',
       entity: table,
       details: { count: parsed.data.ids.length },

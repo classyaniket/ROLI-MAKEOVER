@@ -4,7 +4,8 @@ import { requireAdmin } from '@/lib/auth/admin';
 import { getServiceClient } from '@/lib/supabase/admin';
 import { getSupabaseConfig } from '@/lib/env';
 import { logAdminAction } from '@/lib/audit';
-import { jsonError, jsonOk } from '@/lib/api';
+import { logDbError } from '@/lib/errors';
+import { guardErrorMessage, jsonError, jsonOk } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ const SCOPES = new Set(['hero', 'logo', 'artist', 'service', 'portfolio']);
  */
 export async function POST(request: NextRequest): Promise<Response> {
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   if (!getSupabaseConfig().serviceConfigured) {
     return jsonError('Server uploads are not configured.', 503);
@@ -61,7 +62,11 @@ export async function POST(request: NextRequest): Promise<Response> {
     .upload(path, buffer, { contentType: file.type, upsert: false });
 
   if (error) {
-    console.warn('[upload] failed:', error.message);
+    await logDbError('admin upload failed', error, {
+      category: 'admin',
+      path: '/api/admin/upload',
+      method: 'POST',
+    });
     return jsonError('Upload failed. Please try a different image.', 500);
   }
 
@@ -69,7 +74,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   await logAdminAction({
     adminUserId: admin.userId,
-    adminPhone: admin.phone,
+    adminEmail: admin.email,
     action: 'upload',
     entity: 'storage/site-media',
     details: { scope, path },

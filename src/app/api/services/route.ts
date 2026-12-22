@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getActiveServices } from '@/lib/data';
 import { formatPrice } from '@/lib/format';
+import { logError } from '@/lib/errors';
+import { errorMessage } from '@/lib/error-log';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,13 @@ export async function GET(): Promise<NextResponse> {
         durationMinutes: s.duration_minutes,
       })),
     });
-  } catch {
+  } catch (err) {
+    await logError({
+      category: 'api',
+      message: errorMessage(err),
+      path: '/api/services',
+      method: 'GET',
+    });
     return NextResponse.json({ ok: true, services: [] });
   }
 }

@@ -16,10 +16,11 @@ const SECTIONS = [
   { href: '/admin/media', label: 'Media' },
   { href: '/admin/settings', label: 'Settings' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/errors', label: 'Error log' },
 ];
 
 /** Dashboard chrome: glass sidebar + top bar (mobile: slide-down menu). */
-export function AdminShell({ children, phone }: { children: ReactNode; phone: string }) {
+export function AdminShell({ children, email }: { children: ReactNode; email: string }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -89,7 +90,7 @@ export function AdminShell({ children, phone }: { children: ReactNode; phone: st
         {/* Desktop top bar */}
         <div className="mb-5 hidden items-center justify-end gap-3 lg:flex">
           <span className="glass-pill px-4 py-2 text-xs text-ink-soft">
-            Signed in · {phone || 'admin'}
+            Signed in · {email || 'admin'}
           </span>
           <SignOutButton className="btn-ghost !py-2" />
         </div>
