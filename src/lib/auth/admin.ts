@@ -1,27 +1,34 @@
 import { getServerClient } from '@/lib/supabase/server';
 import { getServiceClient } from '@/lib/supabase/admin';
-import { phoneMatchesAllowlist } from '@/lib/phone';
+import { normalizeEmail } from '@/lib/auth/email';
 import { getSupabaseConfig } from '@/lib/env';
+import { logAuthError } from '@/lib/errors';
 
 export type AdminGuardError =
   'not_configured' | 'unauthenticated' | 'forbidden' | 'service_unavailable';
 
 export type AdminGuardResult =
-  | { ok: true; userId: string; phone: string }
+  | { ok: true; userId: string; email: string }
   | { ok: false; error: AdminGuardError; status: 401 | 403 | 503 };
 
 export interface AllowlistRow {
-  phone_e164: string;
+  email: string;
   is_active: boolean;
+  role?: string | null;
 }
 
 /**
- * Pure allowlist evaluation — the single source of truth for "may this phone
- * act as an admin?". Used by requireAdmin() and covered directly by tests.
+ * Pure allowlist evaluation — the single source of truth for "may this
+ * VERIFIED email act as an admin?". Used by requireAdmin() and unit tests.
+ * Unverified emails never match: callers must pass email_confirmed_at users.
  */
-export function isAllowlisted(phone: string | null | undefined, rows: AllowlistRow[]): boolean {
-  const active = rows.filter((r) => r.is_active).map((r) => r.phone_e164);
-  return phoneMatchesAllowlist(phone, active);
+export function isAllowlisted(email: string | null | undefined, rows: AllowlistRow[]): boolean {
+  const subject = normalizeEmail(email);
+  if (!subject) return false;
+  return rows.some(
+    (row) =>
+      row.is_active && (!row.role || row.role === 'admin') && normalizeEmail(row.email) === subject,
+  );
 }
 
 /**
@@ -32,23 +39,27 @@ export async function loadAllowlist(): Promise<AllowlistRow[] | null> {
   const svc = getServiceClient();
   if (!svc) return null;
 
-  const { data, error } = await svc.from('admin_allowlist').select('phone_e164, is_active');
+  const { data, error } = await svc.from('admin_allowlist').select('email, is_active, role');
 
   if (error || !data) return null;
   return data as AllowlistRow[];
 }
 
 /**
- * THE server-side admin gate. Every admin route, API endpoint and data
- * mutation must call this. Client-side checks are convenience only.
+ * THE server-side admin gate. Every admin route, API endpoint and dashboard
+ * page must call this. Client-side checks are convenience only.
  *
- * Flow:
- *  1. Supabase must be configured (else 503 + setup guidance).
- *  2. Valid auth session required (phone OTP via Supabase Auth).
- *  3. The session's phone must appear in the `admin_allowlist` table —
- *     checked inside the database (security-definer RPC) with a direct
- *     service-role allowlist read as fallback. Exactly two numbers are seeded;
- *     no self-registration path exists.
+ * Authorisation requires ALL of:
+ *  1. Supabase configured (else 503 + setup guidance — never fails open).
+ *  2. A valid Supabase Auth session (email/password or Google OAuth).
+ *  3. A CONFIRMED email on that account (email_confirmed_at set — Google
+ *     accounts are confirmed by Google; password accounts must verify).
+ *  4. That exact email present + active in the `admin_allowlist` table,
+ *     proven inside Postgres by the security-definer is_admin() RPC, with
+ *     a direct service-role allowlist read as defence-in-depth fallback.
+ *
+ * Exactly two emails are seeded. No self-service path exists: registering
+ * with any other email creates a normal customer, never an admin.
  */
 export async function requireAdmin(): Promise<AdminGuardResult> {
   const cfg = getSupabaseConfig();
@@ -69,13 +80,19 @@ export async function requireAdmin(): Promise<AdminGuardResult> {
     return { ok: false, error: 'unauthenticated', status: 401 };
   }
 
+  const verifiedEmail = user.email_confirmed_at ? normalizeEmail(user.email) : '';
+  if (!verifiedEmail) {
+    // Signed in but email unverified → never an admin.
+    return { ok: false, error: 'forbidden', status: 403 };
+  }
+
   // Primary check: runs inside Postgres against admin_allowlist (RLS-safe,
   // security definer — sees the allowlist without exposing it to clients).
   try {
     const { data: isAdmin, error } = await supabase.rpc('is_admin');
     if (!error && typeof isAdmin === 'boolean') {
       return isAdmin
-        ? { ok: true, userId: user.id, phone: user.phone ?? '' }
+        ? { ok: true, userId: user.id, email: verifiedEmail }
         : { ok: false, error: 'forbidden', status: 403 };
     }
   } catch {
@@ -85,11 +102,12 @@ export async function requireAdmin(): Promise<AdminGuardResult> {
   // Fallback / defence-in-depth: direct server-side allowlist read.
   const rows = await loadAllowlist();
   if (rows === null) {
+    await logAuthError('admin allowlist unavailable', new Error('allowlist read failed'));
     return { ok: false, error: 'service_unavailable', status: 503 };
   }
 
-  if (isAllowlisted(user.phone, rows)) {
-    return { ok: true, userId: user.id, phone: user.phone ?? '' };
+  if (isAllowlisted(verifiedEmail, rows)) {
+    return { ok: true, userId: user.id, email: verifiedEmail };
   }
 
   return { ok: false, error: 'forbidden', status: 403 };

@@ -7,6 +7,7 @@ import { buildWhatsAppMessage, buildWhatsAppUrl, normalizeWhatsAppNumber } from 
 import { normalizePhoneE164 } from '@/lib/phone';
 import { rateLimit } from '@/lib/rate-limit';
 import { jsonError, jsonOk } from '@/lib/api';
+import { logDbError } from '@/lib/errors';
 import { getClientIp } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -113,7 +114,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     .single();
 
   if (insertError || !row) {
-    console.warn('[bookings] insert failed:', insertError?.message);
+    await logDbError('booking insert failed', insertError, {
+      path: '/api/bookings',
+      method: 'POST',
+    });
     return jsonError('We could not save your request right now. Please try again.', 500);
   }
 

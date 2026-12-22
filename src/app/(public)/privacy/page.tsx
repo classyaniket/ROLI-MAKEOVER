@@ -10,7 +10,7 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-12 sm:px-6">
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-champagne-600">Your data</p>
       <h1 className="mt-3 font-serif text-3xl text-ink">Privacy policy</h1>
-      <p className="mt-2 text-sm text-ink-faint">Last updated: 21 December 2026</p>
+      <p className="mt-2 text-sm text-ink-faint">Last updated: 22 December 2026</p>
 
       <div className="glass mt-8 space-y-6 p-6 text-sm leading-relaxed text-ink-soft sm:p-8">
         <section>
@@ -38,16 +38,17 @@ export default function PrivacyPage() {
           <p>
             Booking requests and unapproved reviews are visible only to the salon&apos;s authorised
             administrators. Your booking history is visible only to you when you sign in with your
-            phone number. We never publish your phone number or booking details on the public site.
+            email account. We never publish your phone number or booking details on the public site.
           </p>
         </section>
 
         <section>
           <h2 className="mb-2 font-serif text-lg text-ink">Optional sign-in</h2>
           <p>
-            You can browse this site and send requests without an account. Signing in with a
-            one-time phone code is optional and simply lets you save your details and view your own
-            requests later.
+            You can browse this site and send requests without an account. Creating an email account
+            (or continuing with Google) is optional and simply lets you save your details and view
+            your own requests later. We never use your password — sign-in is handled securely by our
+            provider.
           </p>
         </section>
 

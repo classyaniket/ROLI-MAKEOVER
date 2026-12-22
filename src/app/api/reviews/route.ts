@@ -3,6 +3,7 @@ import { reviewFormSchema, firstZodError } from '@/lib/validation';
 import { getServiceClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/rate-limit';
 import { jsonError, jsonOk } from '@/lib/api';
+import { logDbError } from '@/lib/errors';
 import { getClientIp } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     .single();
 
   if (insertError || !review) {
-    console.warn('[reviews] insert failed:', insertError?.message);
+    await logDbError('review insert failed', insertError, { path: '/api/reviews', method: 'POST' });
     return jsonError('We could not save your review. Please try again.', 500);
   }
 
@@ -146,7 +147,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     } catch {
       // best-effort cleanup only
     }
-    console.warn('[reviews] photo handling failed:', err instanceof Error ? err.message : err);
+    await logDbError('review photo handling failed', err, { path: '/api/reviews', method: 'POST' });
     return jsonError('We could not save your photos. Please try again without them.', 500);
   }
 

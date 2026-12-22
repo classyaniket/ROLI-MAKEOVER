@@ -49,17 +49,61 @@ export const reviewFormSchema = z.object({
 
 export type ReviewFormInput = z.infer<typeof reviewFormSchema>;
 
-export const customerSignInSchema = z.object({
-  phone: z.string().trim().min(1, 'Enter your phone number.'),
-});
+// ── Email + password authentication ──────────────────────────────────────────
+// Phone/OTP auth schemas were removed with the phone sign-in flow. A booking
+// still collects a contact phone number (customerPhone above) — that is
+// salon contact data, never an identity credential.
 
-export const otpVerifySchema = z.object({
-  phone: z.string().trim().min(1, 'Enter your phone number.'),
-  token: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(1, 'Please enter your email address.')
+  .max(254, 'That email address is too long.')
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email address.');
+
+export const passwordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters.')
+  .max(128, 'Password is too long.');
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Please enter your password.').max(128, 'Password is too long.'),
 });
+export type LoginFormInput = z.infer<typeof loginSchema>;
+
+export const registerSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(1, 'Please enter your full name.')
+      .max(100, 'Name is too long.'),
+    email: emailSchema,
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
+export type RegisterFormInput = z.infer<typeof registerSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+export type ForgotPasswordFormInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  });
+export type ResetPasswordFormInput = z.infer<typeof resetPasswordSchema>;
 
 /** Formats the first Zod error into a single human-readable message. */
 export function firstZodError(error: z.ZodError): string {

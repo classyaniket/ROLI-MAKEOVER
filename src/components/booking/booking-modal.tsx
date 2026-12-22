@@ -126,12 +126,11 @@ export function BookingModal({
         if (!uid || !supabase) return;
         const { data: profile } = await supabase
           .from('customer_profiles')
-          .select('display_name, phone_e164')
+          .select('display_name')
           .eq('id', uid)
           .maybeSingle();
         if (!cancelled && profile) {
           setName((n) => n || profile.display_name || '');
-          setPhone((p) => p || profile.phone_e164 || '');
         }
       } catch {
         // Guest booking works regardless.

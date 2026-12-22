@@ -7,23 +7,32 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   getServiceClient: vi.fn(),
 }));
+vi.mock('@/lib/errors', () => ({
+  logAuthError: vi.fn(async () => undefined),
+}));
 
 import { getServerClient } from '@/lib/supabase/server';
 import { getServiceClient } from '@/lib/supabase/admin';
 
-const ADMIN_ONE = '+917503776772';
-const ADMIN_TWO = '+918447231289';
-const THIRD_PARTY = '+919999999999';
+const ADMIN_ONE = 'rolirathour786@gmail.com';
+const ADMIN_TWO = 'mrtau52@gmail.com';
+const CUSTOMER = 'someone.else@example.com';
 
 const allowlistRows = [
-  { phone_e164: ADMIN_ONE, is_active: true },
-  { phone_e164: ADMIN_TWO, is_active: true },
+  { email: ADMIN_ONE, is_active: true, role: 'admin' },
+  { email: ADMIN_TWO, is_active: true, role: 'admin' },
 ];
 
-function mockSession(phone: string | null) {
+function mockSession(email: string | null, confirmed = true) {
   vi.mocked(getServerClient).mockResolvedValue({
     auth: {
-      getUser: async () => ({ data: { user: phone ? { id: 'user-1', phone } : null } }),
+      getUser: async () => ({
+        data: {
+          user: email
+            ? { id: 'user-1', email, email_confirmed_at: confirmed ? '2026-01-01T00:00:00Z' : null }
+            : null,
+        },
+      }),
       rpc: async () => ({ data: null, error: { message: 'rpc missing' } }),
     },
   } as never);
@@ -54,7 +63,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('requireAdmin — server-side allowlist enforcement', () => {
+describe('requireAdmin — verified-email allowlist enforcement', () => {
   it('answers 503 when Supabase is not configured (never fails open)', async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -69,25 +78,40 @@ describe('requireAdmin — server-side allowlist enforcement', () => {
     expect(result).toEqual({ ok: false, error: 'unauthenticated', status: 401 });
   });
 
+  it('denies an UNVERIFIED admin-email session (confirmation required)', async () => {
+    mockSession(ADMIN_ONE, false);
+    mockServiceClient(allowlistRows);
+    const result = await requireAdmin();
+    expect(result).toEqual({ ok: false, error: 'forbidden', status: 403 });
+  });
+
   it('allows an allowlisted admin via the database RPC', async () => {
     mockSession(ADMIN_ONE);
     vi.mocked(getServerClient).mockResolvedValue({
       auth: {
-        getUser: async () => ({ data: { user: { id: 'admin-1', phone: ADMIN_ONE } } }),
+        getUser: async () => ({
+          data: {
+            user: { id: 'admin-1', email: ADMIN_ONE, email_confirmed_at: '2026-01-01T00:00:00Z' },
+          },
+        }),
       },
       rpc: async () => ({ data: true, error: null }),
     } as never);
 
     const result = await requireAdmin();
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.phone).toBe(ADMIN_ONE);
+    if (result.ok) expect(result.email).toBe(ADMIN_ONE);
   });
 
-  it('denies a third, unapproved identity via the RPC', async () => {
-    mockSession(THIRD_PARTY);
+  it('denies a third, unapproved verified email via the RPC', async () => {
+    mockSession(CUSTOMER);
     vi.mocked(getServerClient).mockResolvedValue({
       auth: {
-        getUser: async () => ({ data: { user: { id: 'intruder', phone: THIRD_PARTY } } }),
+        getUser: async () => ({
+          data: {
+            user: { id: 'intruder', email: CUSTOMER, email_confirmed_at: '2026-01-01T00:00:00Z' },
+          },
+        }),
       },
       rpc: async () => ({ data: false, error: null }),
     } as never);
@@ -97,21 +121,29 @@ describe('requireAdmin — server-side allowlist enforcement', () => {
   });
 
   it('falls back to a direct service-role allowlist read when RPC is unavailable', async () => {
-    // RPC errors (e.g. migration not applied yet) → service-role read path.
     mockSession(ADMIN_TWO);
     mockServiceClient(allowlistRows);
 
     const result = await requireAdmin();
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.phone).toBe(ADMIN_TWO);
+    if (result.ok) expect(result.email).toBe(ADMIN_TWO);
   });
 
-  it('denies a third number in the fallback path too', async () => {
-    mockSession(THIRD_PARTY);
+  it('denies a third email in the fallback path too', async () => {
+    mockSession(CUSTOMER);
     mockServiceClient(allowlistRows);
 
     const result = await requireAdmin();
     expect(result).toEqual({ ok: false, error: 'forbidden', status: 403 });
+  });
+
+  it('matches admin emails case-insensitively', async () => {
+    mockSession('Rolirathour786@Gmail.COM');
+    mockServiceClient(allowlistRows);
+
+    const result = await requireAdmin();
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.email).toBe(ADMIN_ONE);
   });
 
   it('fails closed (503) when the allowlist cannot be read at all', async () => {
@@ -124,16 +156,15 @@ describe('requireAdmin — server-side allowlist enforcement', () => {
 });
 
 describe('isAllowlisted', () => {
-  it('matches both seeded admins regardless of formatting', () => {
+  it('matches both seeded admins regardless of case/whitespace', () => {
     expect(isAllowlisted(ADMIN_ONE, allowlistRows)).toBe(true);
-    expect(isAllowlisted('918447231289', allowlistRows)).toBe(true);
-    expect(isAllowlisted('8447231289', allowlistRows)).toBe(true);
+    expect(isAllowlisted(' MRTau52@Gmail.com ', allowlistRows)).toBe(true);
   });
 
-  it('rejects any other number, empty values and inactive rows', () => {
-    expect(isAllowlisted(THIRD_PARTY, allowlistRows)).toBe(false);
+  it('rejects any other email, empty values and inactive rows', () => {
+    expect(isAllowlisted(CUSTOMER, allowlistRows)).toBe(false);
     expect(isAllowlisted('', allowlistRows)).toBe(false);
     expect(isAllowlisted(null, allowlistRows)).toBe(false);
-    expect(isAllowlisted(ADMIN_ONE, [{ phone_e164: ADMIN_ONE, is_active: false }])).toBe(false);
+    expect(isAllowlisted(ADMIN_ONE, [{ email: ADMIN_ONE, is_active: false }])).toBe(false);
   });
 });

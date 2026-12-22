@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth/admin';
 import { getServiceClient } from '@/lib/supabase/admin';
 import { logAdminAction } from '@/lib/audit';
-import { jsonError, jsonOk } from '@/lib/api';
+import { dbErrorResponse, guardErrorMessage, jsonError, jsonOk } from '@/lib/api';
 import { canTransitionReview, isReviewStatus } from '@/lib/review-moderation';
 import { z } from 'zod';
 
@@ -80,7 +80,7 @@ export async function PATCH(
   if (!uuidSchema.safeParse(id).success) return jsonError('Invalid id.', 422);
 
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   const svc = getServiceClient();
   if (!svc) return jsonError('Server storage/database is not configured.', 503);
@@ -117,15 +117,15 @@ export async function PATCH(
     const update: Record<string, unknown> = { ...parsed.data };
     if (parsed.data.status && parsed.data.status !== existing.status) {
       update.moderated_at = new Date().toISOString();
-      update.moderated_by = admin.phone;
+      update.moderated_by = admin.email;
     }
 
     const { error } = await svc.from('website_reviews').update(update).eq('id', id);
-    if (error) return jsonError(error.message, 500);
+    if (error) return dbErrorResponse(`admin:${resource}`, error);
 
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: parsed.data.status ? `review_${parsed.data.status}` : 'review_feature',
       entity: 'website_reviews',
       entityId: id,
@@ -150,11 +150,11 @@ export async function PATCH(
       .from('booking_requests')
       .update({ status: parsed.data.status })
       .eq('id', id);
-    if (error) return jsonError(error.message, 500);
+    if (error) return dbErrorResponse(`admin:${resource}`, error);
 
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: 'booking_status',
       entity: 'booking_requests',
       entityId: id,
@@ -189,12 +189,12 @@ export async function PATCH(
     .eq('id', id)
     .select('id')
     .maybeSingle();
-  if (error) return jsonError(error.message, 500);
+  if (error) return dbErrorResponse(`admin:${resource}`, error);
   if (!data) return jsonError('Not found.', 404);
 
   await logAdminAction({
     adminUserId: admin.userId,
-    adminPhone: admin.phone,
+    adminEmail: admin.email,
     action: 'update',
     entity: table,
     entityId: id,
@@ -211,7 +211,7 @@ export async function DELETE(
   if (!uuidSchema.safeParse(id).success) return jsonError('Invalid id.', 422);
 
   const admin = await requireAdmin();
-  if (!admin.ok) return jsonError(admin.error, admin.status);
+  if (!admin.ok) return jsonError(guardErrorMessage(admin.error), admin.status);
 
   const svc = getServiceClient();
   if (!svc) return jsonError('Server storage/database is not configured.', 503);
@@ -224,7 +224,7 @@ export async function DELETE(
       .eq('review_id', id);
 
     const { error } = await svc.from('website_reviews').delete().eq('id', id);
-    if (error) return jsonError(error.message, 500);
+    if (error) return dbErrorResponse(`admin:${resource}`, error);
 
     const paths = ((photos ?? []) as { image_path: string }[]).map((p) => p.image_path);
     if (paths.length > 0) {
@@ -236,7 +236,7 @@ export async function DELETE(
 
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: 'delete',
       entity: 'website_reviews',
       entityId: id,
@@ -247,10 +247,10 @@ export async function DELETE(
 
   if (resource === 'bookings') {
     const { error } = await svc.from('booking_requests').delete().eq('id', id);
-    if (error) return jsonError(error.message, 500);
+    if (error) return dbErrorResponse(`admin:${resource}`, error);
     await logAdminAction({
       adminUserId: admin.userId,
-      adminPhone: admin.phone,
+      adminEmail: admin.email,
       action: 'delete',
       entity: 'booking_requests',
       entityId: id,
@@ -262,12 +262,12 @@ export async function DELETE(
   if (!table) return jsonError('Unknown resource.', 404);
 
   const { data, error } = await svc.from(table).delete().eq('id', id).select('id').maybeSingle();
-  if (error) return jsonError(error.message, 500);
+  if (error) return dbErrorResponse(`admin:${resource}`, error);
   if (!data) return jsonError('Not found.', 404);
 
   await logAdminAction({
     adminUserId: admin.userId,
-    adminPhone: admin.phone,
+    adminEmail: admin.email,
     action: 'delete',
     entity: table,
     entityId: id,

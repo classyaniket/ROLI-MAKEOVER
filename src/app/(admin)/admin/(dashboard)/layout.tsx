@@ -14,7 +14,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   const admin = await requireAdmin();
 
   if (admin.ok) {
-    return <AdminShell phone={admin.phone}>{children}</AdminShell>;
+    return <AdminShell email={admin.email}>{children}</AdminShell>;
   }
 
   switch (admin.error) {

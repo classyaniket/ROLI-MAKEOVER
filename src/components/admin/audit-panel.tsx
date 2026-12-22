@@ -7,6 +7,7 @@ import { FeedbackBar, PanelSection, AdminEmpty, type Feedback } from '@/componen
 
 interface AuditEntry {
   id: string;
+  admin_email: string | null;
   admin_phone: string | null;
   action: string;
   entity: string;
@@ -74,7 +75,7 @@ export function AuditPanel() {
                       {formatDate(entry.created_at)}
                     </td>
                     <td className="whitespace-nowrap py-2.5 pr-4 text-xs">
-                      {entry.admin_phone ?? '—'}
+                      {entry.admin_email ?? entry.admin_phone ?? '—'}
                     </td>
                     <td className="py-2.5 pr-4">
                       <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-ink">

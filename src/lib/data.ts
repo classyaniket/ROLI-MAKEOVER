@@ -2,6 +2,7 @@ import { getServiceClient } from '@/lib/supabase/admin';
 import { getSupabaseConfig } from '@/lib/env';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getDefaultSettings, type Settings, type SettingKey } from '@/lib/settings';
+import { logDbError } from '@/lib/errors';
 
 /**
  * Anon client without a user context — used for public reads in Server
@@ -92,7 +93,10 @@ export async function getSiteSettings(): Promise<SiteSettingsResult> {
   if (!client) return { settings, configured: false };
 
   const { data, error } = await client.from('site_settings').select('key, value');
-  if (error || !data) return { settings, configured: true };
+  if (error || !data) {
+    if (error) await logDbError('site settings read failed', error);
+    return { settings, configured: true };
+  }
 
   for (const row of data as { key: string; value: unknown }[]) {
     if (row.key in settings) {
@@ -160,7 +164,10 @@ export async function getApprovedReviews(limit = 50): Promise<ReviewRow[]> {
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error || !data) return [];
+  if (error || !data) {
+    if (error) await logDbError('approved reviews read failed', error);
+    return [];
+  }
   return data as ReviewRow[];
 }
 
