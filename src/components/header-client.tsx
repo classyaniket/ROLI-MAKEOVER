@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { CloseIcon, MenuIcon } from '@/components/icons';
 import { getBrowserClient } from '@/lib/supabase/client';
 import { useBooking } from '@/components/booking/booking-provider';
 
@@ -23,18 +22,14 @@ interface HeaderClientProps {
 }
 
 /**
- * Sticky/floating glass navigation. Mobile-first: compact pill on small
- * screens, expanded row on desktop, slide-down glass panel for the menu.
+ * Sticky/floating glass header. On small screens the section links live in
+ * the Instagram-style bottom icon bar (see BottomNav), so the hamburger
+ * menu is gone — the header keeps brand, account link and the Book Now CTA.
  */
 export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientProps) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [signedInPhone, setSignedInPhone] = useState<string | null>(null);
   const { openBooking } = useBooking();
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     const supabase = getBrowserClient();
@@ -48,7 +43,7 @@ export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientP
       setSignedInPhone(session?.user?.phone ?? null);
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [pathname]);
 
   const initials = businessName
     .split(/\s+/)
@@ -59,7 +54,7 @@ export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientP
 
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="glass-pill mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+      <div className="glass-pill mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
         <Link
           href="/"
           className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-500"
@@ -81,7 +76,7 @@ export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientP
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => {
             const active = pathname === link.href;
             return (
@@ -122,57 +117,12 @@ export function HeaderClient({ businessName, logoPath, ctaLabel }: HeaderClientP
           <button
             type="button"
             onClick={() => openBooking()}
-            className="btn-primary hidden py-2.5 sm:inline-flex"
+            className="btn-primary px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm"
           >
             {ctaLabel || 'Book Now'}
           </button>
-
-          <button
-            type="button"
-            className="rounded-full p-2 text-ink transition-colors hover:bg-white/70 md:hidden"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-menu"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
         </div>
       </div>
-
-      {menuOpen && (
-        <div id="mobile-menu" className="glass mx-auto mt-2 max-w-6xl p-3 md:hidden">
-          <nav aria-label="Mobile" className="flex flex-col gap-1">
-            {LINKS.map((link) => {
-              const active = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'rounded-xl px-4 py-3 text-sm transition-colors',
-                    active
-                      ? 'bg-blush-100 text-ink'
-                      : 'text-ink-soft hover:bg-white/70 hover:text-ink',
-                  )}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            <Link
-              href={signedInPhone ? '/account/bookings' : '/auth/sign-in'}
-              className="rounded-xl px-4 py-3 text-sm text-ink-soft transition-colors hover:bg-white/70 hover:text-ink"
-            >
-              {signedInPhone ? 'My bookings' : 'Sign in'}
-            </Link>
-            <button type="button" onClick={() => openBooking()} className="btn-primary mt-1 w-full">
-              {ctaLabel || 'Book Now'}
-            </button>
-          </nav>
-        </div>
-      )}
     </header>
   );
 }

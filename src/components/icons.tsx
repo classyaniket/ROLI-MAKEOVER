@@ -147,3 +147,16 @@ export const ShieldIcon = (p: IconProps) => (
     <path d="M8.8 12l2.2 2.2 4.2-4.4" />
   </svg>
 );
+
+export const HomeIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 01-1.5 1.5H14V14h-4v6.5H5.5A1.5 1.5 0 014 19v-8.5z" />
+  </svg>
+);
+
+export const UserIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20c.9-3.6 3.6-5.5 7-5.5s6.1 1.9 7 5.5" />
+  </svg>
+);
